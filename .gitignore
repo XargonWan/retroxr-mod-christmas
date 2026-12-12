@@ -1,0 +1,12 @@
+src.local/
+build/
+.godot/
+*.import
+*.tmp
+finito
+TODO*.md
+models/**/*.jpg
+models/**/*.png
+RELEASE.md
+dist/
+__pycache__/
