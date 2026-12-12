@@ -8,6 +8,7 @@ const FOIL := preload("res://mods/xargon.christmas/models/foil.tres")
 const SPRIG := preload("res://mods/xargon.christmas/models/sprig.tres")
 const BULB := preload("res://mods/xargon.christmas/models/bulb_lights.tres")
 const SHADER := preload("res://mods/xargon.christmas/scripts/lights.gdshader")
+const CordMenu := preload("res://mods/xargon.christmas/scripts/cord_menu.gd")
 const MENU := "res://Scripts/UI/panels/object_options_panel.gd"
 const TAB := &"desktop_spawn_menu"
 ## How far down the crosshair a cord can be and how near its line it must pass.
@@ -36,6 +37,7 @@ var powered := true
 var _asleep := false
 ## Cord particle the menu hangs beside, or -1 when it opened over the end block.
 var _menu_index := -1
+var _menu: Variant
 
 func _load_settings(state: PackedStringArray) -> void:
 	if leds:
@@ -141,25 +143,38 @@ func toggle_options_ui(camera: Node3D) -> void:
 	_toggle_menu(camera)
 
 func _toggle_menu(camera: Node3D) -> void:
-	var panels: Variant = load(MENU)
-	panels.toggle_for(self, camera)
-	if _menu_index >= 0 and not RenderingServer.frame_pre_draw.is_connected(_park_menu):
-		RenderingServer.frame_pre_draw.connect(_park_menu)
-
-## The panel follows its subject, so after it has placed itself over the block,
-## move it beside the cord point that was aimed at, facing the player.
-func _park_menu() -> void:
-	var panel := get_node_or_null("ObjectOptionsPanel") as Node3D
-	var camera := get_viewport().get_camera_3d()
-	if _menu_index < 0 or panel == null or not panel.visible or camera == null or not is_instance_valid(rope):
-		RenderingServer.frame_pre_draw.disconnect(_park_menu)
+	# One menu at a time: Tab with either open closes it.
+	var shown := _hide_menu_of(self)
+	if is_instance_valid(_menu):
+		shown = _hide_menu_of(_menu) or shown
+	if shown:
 		return
+	var subject: Node3D = self
+	if _menu_index >= 0:
+		if not is_instance_valid(_menu):
+			_menu = CordMenu.new()
+			_menu.name = "CordMenu"
+			_menu.strand = self
+			_menu.top_level = true
+			add_child(_menu)
+		_place_menu(camera)
+		subject = _menu
+	var panels: Variant = load(MENU)
+	panels.toggle_for(subject, camera)
+
+func _hide_menu_of(subject: Node) -> bool:
+	var panel: Variant = subject.get_node_or_null("ObjectOptionsPanel")
+	if panel == null or not panel.visible:
+		return false
+	panel.hide_panel()
+	return true
+
+## The menu's subject sits beside the cord point aimed at, towards the player.
+func _place_menu(camera: Node3D) -> void:
 	var at: Vector3 = rope.point_position(_menu_index)
 	var toward := camera.global_position - at
 	toward.y = 0
-	panel.global_position = at + toward.normalized() * .35 + Vector3.UP * .3
-	panel.look_at(camera.global_position, Vector3.UP)
-	panel.rotate_object_local(Vector3.UP, PI)
+	_menu.global_position = at + toward.normalized() * .3
 
 func options_choices() -> Array:
 	var rows := [{"caption":"Wall clips", "items":["Release all"], "selected":-1}]
@@ -339,6 +354,10 @@ func _process(delta: float) -> void:
 	super(delta)
 	if not is_instance_valid(rope):
 		return
+	var camera := get_viewport().get_camera_3d()
+	if camera != null and _menu_index >= 0 and is_instance_valid(_menu) and _menu.has_node("ObjectOptionsPanel") \
+			and _menu.get_node("ObjectOptionsPanel").visible:
+		_place_menu(camera)
 	if _asleep and rope.is_sleeping():
 		return
 	_asleep = rope.is_sleeping()
