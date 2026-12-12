@@ -1,7 +1,7 @@
 extends SceneTree
 ## Integration probe with RetroXR CordGrab, SurfaceStick and the native extension.
 const SCENE := "res://mods/xargon.christmas/scenes/%s.tscn"
-var grab := CordGrab.new()
+var grab: Node
 var wall := StaticBody3D.new()
 
 func _init() -> void:
@@ -11,9 +11,10 @@ func ticks(n: int) -> void:
 	for i in n:
 		await physics_frame
 
-func mount(id: String, position: Vector3) -> Node3D:
+func mount(id: String, position: Vector3, yaw := 0.0) -> Node3D:
 	var obj = load(SCENE % id).instantiate()
 	obj.position = position
+	obj.rotation.y = yaw
 	obj.freeze = true
 	current_scene.add_child(obj)
 	await ticks(3)
@@ -40,7 +41,11 @@ func run() -> void:
 	wall.add_child(shape)
 	wall.position.z = -.05
 	room.add_child(wall)
+	grab = load("res://Scripts/Interaction/cord_grab.gd").new()
 	room.add_child(grab)
+	var view := Camera3D.new()
+	view.position = Vector3(0, 1, 3)
+	room.add_child(view)
 	var wreath = await mount("wreath",Vector3(0,1.4,.15))
 	for k in 3:
 		wreath.options_choose(0,k)
@@ -52,9 +57,9 @@ func run() -> void:
 		ids = ["garland"] if OS.get_cmdline_user_args().has("garland") else ["tinsel", "string"]
 	for id in ids:
 		var y := 1.65 if id == "tinsel" else .85
-		var obj = await mount(id,Vector3(-1.25,y,.15))
+		var obj = await mount(id,Vector3(-1.25,y,.15), PI/2 if id == "garland" else 0.0)
 		assert(obj.rope.get_points().size() == 61)
-		await place(obj,30,Vector3(0,y,.10))
+		await place(obj,30,Vector3(0,y,-.03 if id == "garland" else .10))
 		assert(obj.pins.has(30))
 		await place(obj,60,Vector3(1.25,y,.10))
 		assert(obj.pins.size() == 2)
@@ -91,6 +96,7 @@ func run() -> void:
 			assert(obj.pins.is_empty() and not obj.stick.is_stuck())
 			obj.free()
 	if OS.get_cmdline_user_args().has("preview"):
+		view.free()
 		await preview()
 	print("PASS hanging decorations")
 	quit()

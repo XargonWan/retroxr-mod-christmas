@@ -9,9 +9,8 @@ func _load_settings(state: PackedStringArray) -> void:
 
 func _set_style(id: int) -> void:
 	style = id
+	# Highlight tracks mesh swaps. Rebuilding would also outline the open menu.
 	$Model.mesh = load("res://mods/xargon.christmas/models/%s.tres" % STYLES[id])
-	if $PickableHighlight.has_method("rebuild_overlays"):
-		$PickableHighlight.rebuild_overlays()
 
 func _save_settings() -> void:
 	set_meta(&"model_variant", STYLES[style] + "|" + _mount())

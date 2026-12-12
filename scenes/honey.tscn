@@ -1,18 +1,19 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://addons/godot-xr-tools/objects/pickable.gd" id="1"]
+[ext_resource type="Script" path="res://mods/xargon.christmas/scripts/gift.gd" id="1"]
 [ext_resource type="Script" path="res://Scripts/Objects/highlights/pickable_highlight.gd" id="2"]
 [ext_resource type="ArrayMesh" path="res://mods/xargon.christmas/models/honey.tres" id="3"]
 
 [sub_resource type="BoxShape3D" id="Body"]
 size = Vector3(0.16, 0.12, 0.15)
 
-[node name="ChristmasHoney" type="RigidBody3D" groups=["spawned"]]
+[node name="Orange Christmas Present Box" type="RigidBody3D" groups=["spawned"]]
 collision_layer = 4
 collision_mask = 196613
 mass = 0.25
 continuous_cd = true
 script = ExtResource("1")
+label = "Orange Christmas Present Box (small)"
 
 [node name="Model" type="MeshInstance3D" parent="."]
 mesh = ExtResource("3")

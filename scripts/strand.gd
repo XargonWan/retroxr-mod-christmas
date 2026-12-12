@@ -3,12 +3,16 @@ extends "res://mods/xargon.christmas/scripts/hanging.gd"
 const TreeLights := preload("res://mods/xargon.christmas/scripts/tree.gd")
 const SEGMENTS := 60
 const STEP := 0.05
-const REACH := 0.35
 const SOCKET := Vector3(0, .05, .02)
 const FOIL := preload("res://mods/xargon.christmas/models/foil.tres")
 const SPRIG := preload("res://mods/xargon.christmas/models/sprig.tres")
 const BULB := preload("res://mods/xargon.christmas/models/bulb_lights.tres")
 const SHADER := preload("res://mods/xargon.christmas/scripts/lights.gdshader")
+const MENU := "res://Scripts/UI/panels/object_options_panel.gd"
+const TAB := &"desktop_spawn_menu"
+## How far down the crosshair a cord can be and how near its line it must pass.
+const MENU_RANGE := 10.0
+const MENU_REACH := .06
 
 @export var leds := false
 @export var foliage := false
@@ -23,6 +27,8 @@ var leaves: MultiMesh
 var program := 7
 var powered := true
 var _asleep := false
+## Cord particle the menu hangs beside, or -1 when it opened over the end block.
+var _menu_index := -1
 
 func _load_settings(state: PackedStringArray) -> void:
 	if leds:
@@ -97,6 +103,56 @@ func _toggle(_hand: Variant) -> void:
 	_update_light()
 	_save_settings()
 
+# The end block often ends up behind the wall it hangs on, out of reach of the
+# crosshair. On desktop Tab aimed at the cord opens the same menu from the cord.
+func _input(event: InputEvent) -> void:
+	if not is_instance_valid(rope) or get_viewport().use_xr or not InputMap.has_action(TAB) \
+			or not event.is_action_pressed(TAB) or not rope.is_visible_in_tree():
+		return
+	var focus := get_viewport().gui_get_focus_owner()
+	var camera := get_viewport().get_camera_3d()
+	# A hand on the cord, or a text field taking the key, owns this press.
+	if camera == null or focus is LineEdit or focus is TextEdit \
+			or rope.hold_count() != pins.size() or not hands.is_empty():
+		return
+	var origin := camera.global_position
+	var hit: Dictionary = rope.closest_point_to_ray(origin, -camera.global_basis.z, MENU_RANGE)
+	if int(hit.get("index", -1)) < 0 or float(hit.distance) > MENU_REACH:
+		return
+	var at: Vector3 = hit.position
+	var wall := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(origin, at))
+	if not wall.is_empty() and origin.distance_to(wall.position) < origin.distance_to(at) - .05:
+		return
+	_menu_index = int(hit.index)
+	_toggle_menu(camera)
+	get_viewport().set_input_as_handled()
+
+## The host's Tab and pointer verb. Over the block, the menu sits where it always did.
+func toggle_options_ui(camera: Node3D) -> void:
+	_menu_index = -1
+	_toggle_menu(camera)
+
+func _toggle_menu(camera: Node3D) -> void:
+	var panels: Variant = load(MENU)
+	panels.toggle_for(self, camera)
+	if _menu_index >= 0 and not RenderingServer.frame_pre_draw.is_connected(_park_menu):
+		RenderingServer.frame_pre_draw.connect(_park_menu)
+
+## The panel follows its subject, so after it has placed itself over the block,
+## move it beside the cord point that was aimed at, facing the player.
+func _park_menu() -> void:
+	var panel := get_node_or_null("ObjectOptionsPanel") as Node3D
+	var camera := get_viewport().get_camera_3d()
+	if _menu_index < 0 or panel == null or not panel.visible or camera == null or not is_instance_valid(rope):
+		RenderingServer.frame_pre_draw.disconnect(_park_menu)
+		return
+	var at: Vector3 = rope.point_position(_menu_index)
+	var toward := camera.global_position - at
+	toward.y = 0
+	panel.global_position = at + toward.normalized() * .35 + Vector3.UP * .3
+	panel.look_at(camera.global_position, Vector3.UP)
+	panel.rotate_object_local(Vector3.UP, PI)
+
 func options_choices() -> Array:
 	var rows := [{"caption":"Wall clips", "items":["Release all"], "selected":-1}]
 	if leds:
@@ -157,27 +213,19 @@ func _unpin(i: int) -> void:
 	_clear_mark(i)
 
 func _landing(i: int, at: Vector3) -> Variant:
-	# A cord has no face. Probe the nearby room shell, including ceilings.
-	var space := get_world_3d().direct_space_state
-	var best: Variant = null
-	var distance := REACH
-	for dir in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK, Vector3.UP]:
-		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at, at+dir*REACH, 1))
-		if hit.is_empty() or hit.normal.y > .55 or not hit.collider is StaticBody3D:
-			continue
-		var d := at.distance_to(hit.position)
-		if d <= distance:
-			distance = d
-			best = hit.position + hit.normal*(.055 if foliage else (.017 if leds else .036))
-	if best != null:
-		for j: int in pins:
-			if best.distance_to(pins[j]) > absi(j-i)*STEP + .012:
-				return null
-		if stick.is_stuck() and best.distance_to(to_global(SOCKET)) > i*STEP + .012:
+	var hit := _nearby_surface(at)
+	if hit.is_empty():
+		return null
+	var best: Vector3 = hit.position + hit.normal*(.055 if foliage else (.017 if leds else .036))
+	for j: int in pins:
+		if best.distance_to(pins[j]) > absi(j-i)*STEP + .012:
 			return null
+	if stick.is_stuck() and best.distance_to(to_global(SOCKET)) > i*STEP + .012:
+		return null
 	return best
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
+	super(delta)
 	if not is_instance_valid(rope):
 		return
 	if rope.hold_count() != pins.size() or not hands.is_empty():

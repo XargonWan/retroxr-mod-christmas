@@ -7,7 +7,7 @@
 Place `xargon.christmas-0.3.1.zip` in your RetroXR data folder under `mods/` (usually `~/retroxr/mods/` on desktop). Remove earlier copies of the ZIP first. Enable Christmas Decorations in MODS and restart RetroXR.
 
 1. Open SPAWN → Furniture. Place **Christmas Rug** first and **Christmas Tree** in the centre. Both use the floor placement preview.
-2. Under SPAWN → Furniture choose any number of Christmas Gifts. Ruby, Mint, Blue and Honey have different sizes and ribbons.
+2. Under SPAWN → Furniture choose any number of Christmas Present Boxes. Red, Green (tall), Blue (wide) and Orange (small) have different sizes and ribbons.
 3. Open the tree's object menu. New trees start with **Classic**. Select **Classic**, **Nordic** or **Alpine** and a lighting pattern. Switching styles keeps the pattern. Each tree remembers its own settings through the room's model variant field.
 4. Choose **Off** or **On** in the menu. While holding the tree, press the trigger or use Shift + left click on desktop to toggle power. The tree also accepts a remote power command.
 
@@ -29,7 +29,7 @@ All four wall decorations are in **SPAWN → Furniture**. This version needs a r
 
 **Christmas LED Garland**, **Christmas Tinsel** and **Christmas String Lights** each have three metres of flexible cord. Place the green end block first like a poster. Grip the strand itself near any point in VR. On desktop click the cord, use the wheel to bring it to the surface and click again to release. A green bead shows where it will attach on a nearby static wall or ceiling within 35 cm. A gold bead marks a fixed point. Each new clip needs enough slack to reach the previous ones. The cord uses 60 intervals of 5 cm.
 
-To move one clip, take the strand right next to that bead. Release it in open space to leave that part loose or near another surface to fix it again. Choose **Release all** on the end block to unhook the whole strand. Clips use world positions, so they are intended for stationary surfaces. The floor is excluded. The LED block has the same eight programs and power controls as the tree. Each strand uses one MultiMesh for the 30 bulbs or 60 foil sections, plus the native cable and its end block. The garland draws all 60 evergreen sprigs in one additional MultiMesh.
+To move one clip, take the strand right next to that bead. Release it in open space to leave that part loose or near another surface to fix it again. Choose **Release all** on the end block to unhook the whole strand. Clips use world positions, so they are intended for stationary surfaces. The floor is excluded. The LED block has the same eight programs and power controls as the tree. If the block ends up inside the wall, aim the desktop crosshair at the cord and press Tab to open the same menu beside it. Each strand uses one MultiMesh for the 30 bulbs or 60 foil sections, plus the native cable and its end block. The garland draws all 60 evergreen sprigs in one additional MultiMesh.
 
 ## Tree and floor props
 

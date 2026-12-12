@@ -29,10 +29,9 @@ func _ready() -> void:
 func _apply_style() -> void:
 	var base := "res://mods/xargon.christmas/models/"
 	var id: String = STYLES[style]
+	# Highlight tracks mesh swaps. Rebuilding would also outline the open menu.
 	$Model.mesh = load(base + id + ".tres")
 	$Lights.mesh = load(base + id + "_lights.tres")
-	if $PickableHighlight.has_method("rebuild_overlays"):
-		$PickableHighlight.rebuild_overlays()
 
 func _toggle(_hand: Variant) -> void:
 	set_lit(not powered)
