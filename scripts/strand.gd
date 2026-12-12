@@ -12,6 +12,8 @@ const BULB := preload("res://mods/xargon.christmas/models/bulb_lights.tres")
 const SHADER := preload("res://mods/xargon.christmas/scripts/lights.gdshader")
 const CordMenu := preload("res://mods/xargon.christmas/scripts/cord_menu.gd")
 const MENU := "res://Scripts/UI/panels/object_options_panel.gd"
+const TRASH := "res://Scripts/Objects/room/trash.gd"
+const VANISH := "res://Scripts/Effects/vanish.gd"
 const TAB := &"desktop_spawn_menu"
 ## How far down the crosshair a cord can be and how near its line it must pass.
 const MENU_RANGE := 10.0
@@ -30,6 +32,11 @@ var _bind_clock := 0.0
 var _bind_tries := 0
 var _moved := false
 var _why := ""
+var _bin: Variant
+var _bin_clock := 0.0
+## Held cord points that are over the menu's trash bin right now.
+var _binned := {}
+var _dying := false
 var hands := {}
 var marks := {}
 var lamps := ShaderMaterial.new()
@@ -334,6 +341,49 @@ func _physics_process(delta: float) -> void:
 			var speed := linear_velocity.dot(axis)
 			apply_central_force(axis * mass * maxf(0, excess*900.0 - speed*45.0))
 
+## The cord has no body, so the bin cannot see it. A cord point carried into the
+## bin's catch zone arms the whole strand, and letting go there deletes it, as
+## carrying the end block in does.
+func _aim_at_bin(i: int, at: Vector3) -> void:
+	var over := false
+	if at.is_finite():
+		var bin: Variant = _find_bin()
+		if bin != null:
+			var area := (bin as Node).get_node_or_null("TrashArea") as Area3D
+			if area != null:
+				var local := area.to_local(at)
+				over = absf(local.x) < .1 and absf(local.y) < .1 and absf(local.z) < .1
+	if over != _binned.get(i, false):
+		_binned[i] = over
+		var trash: Variant = load(TRASH)
+		trash.set_highlight(self, over or _binned.values().has(true))
+
+func _find_bin() -> Variant:
+	if is_instance_valid(_bin) and (_bin as Node3D).is_visible_in_tree():
+		return _bin
+	_bin = null
+	_bin_clock -= get_physics_process_delta_time()
+	if _bin_clock <= 0.0:
+		_bin_clock = 1.0
+		for bin in get_tree().root.find_children("*", "MenuTrashBin", true, false):
+			if (bin as Node3D).is_visible_in_tree():
+				_bin = bin
+				return _bin
+	return null
+
+func _trash_all() -> void:
+	if _dying:
+		return
+	_dying = true
+	var trash: Variant = load(TRASH)
+	var vanish: Variant = load(VANISH)
+	trash.set_highlight(self, false)
+	if is_instance_valid(_bin):
+		_bin.set("_lid_hold", .45)
+		vanish.shrink_into(_bin.get("_mouth"), trash.delete_with_dependents.bind(self))
+	else:
+		vanish.shrink_in_place(trash.delete_with_dependents.bind(self))
+
 func _track_hands() -> void:
 	for i in range(1, SEGMENTS+1):
 		if pins.has(i):
@@ -349,12 +399,19 @@ func _track_hands() -> void:
 						_save_settings()
 						break
 			var target: Variant = _landing(i, rope.point_position(i))
+			_aim_at_bin(i, rope.point_position(i))
 			hands[i] = target
 			if target == null:
 				_clear_mark(i)
 			else:
 				_mark(i, target.point, true)
 		elif hands.has(i):
+			if _binned.get(i, false):
+				_aim_at_bin(i, Vector3.INF)
+				_clear_mark(i)
+				hands.erase(i)
+				_trash_all()
+				return
 			_clear_mark(i)
 			if hands[i] != null:
 				_pin(i, hands[i].point, hands[i].host)
