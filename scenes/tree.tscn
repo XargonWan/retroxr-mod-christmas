@@ -1,0 +1,72 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://mods/xargon.christmas/scripts/tree.gd" id="1"]
+[ext_resource type="Script" path="res://Scripts/Objects/highlights/pickable_highlight.gd" id="2"]
+[ext_resource type="ArrayMesh" path="res://mods/xargon.christmas/models/classic.tres" id="3"]
+[ext_resource type="ArrayMesh" path="res://mods/xargon.christmas/models/classic_lights.tres" id="4"]
+[ext_resource type="Shader" path="res://mods/xargon.christmas/scripts/lights.gdshader" id="5"]
+
+[sub_resource type="ShaderMaterial" id="Bulbs"]
+resource_local_to_scene = true
+shader = ExtResource("5")
+
+[sub_resource type="CylinderShape3D" id="Branches"]
+radius = 0.48
+height = 0.83
+
+[sub_resource type="CylinderShape3D" id="Crown"]
+radius = 0.23
+height = 0.65
+
+[sub_resource type="CylinderShape3D" id="Body"]
+radius = 0.22
+height = 0.42
+
+[node name="ChristmasTree" type="RigidBody3D" groups=["spawned", "remote_target"]]
+collision_layer = 4
+collision_mask = 196613
+mass = 6.0
+continuous_cd = true
+center_of_mass_mode = 1
+center_of_mass = Vector3(0, 0.13, 0)
+script = ExtResource("1")
+ray_floor_preview_default = true
+
+[node name="Model" type="MeshInstance3D" parent="."]
+mesh = ExtResource("3")
+
+[node name="Lights" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+material_override = SubResource("Bulbs")
+mesh = ExtResource("4")
+
+[node name="PickableHighlight" type="Node3D" parent="."]
+script = ExtResource("2")
+
+[node name="PointerArea" type="StaticBody3D" parent="."]
+collision_layer = 1048576
+collision_mask = 0
+
+[node name="Body" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.21, 0)
+shape = SubResource("Body")
+
+[node name="Branches" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.835, 0)
+shape = SubResource("Branches")
+
+[node name="Crown" type="CollisionShape3D" parent="."]
+position = Vector3(0, 1.575, 0)
+shape = SubResource("Crown")
+
+[node name="Body" type="CollisionShape3D" parent="PointerArea"]
+position = Vector3(0, 0.21, 0)
+shape = SubResource("Body")
+
+[node name="Branches" type="CollisionShape3D" parent="PointerArea"]
+position = Vector3(0, 0.835, 0)
+shape = SubResource("Branches")
+
+[node name="Crown" type="CollisionShape3D" parent="PointerArea"]
+position = Vector3(0, 1.575, 0)
+shape = SubResource("Crown")

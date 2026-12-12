@@ -1,0 +1,260 @@
+extends "res://mods/xargon.christmas/scripts/hanging.gd"
+## CordGrab owns the hand holds. Only holds established here are persistent pins.
+const TreeLights := preload("res://mods/xargon.christmas/scripts/tree.gd")
+const SEGMENTS := 60
+const STEP := 0.05
+const REACH := 0.35
+const SOCKET := Vector3(0, .05, .02)
+const FOIL := preload("res://mods/xargon.christmas/models/foil.tres")
+const SPRIG := preload("res://mods/xargon.christmas/models/sprig.tres")
+const BULB := preload("res://mods/xargon.christmas/models/bulb_lights.tres")
+const SHADER := preload("res://mods/xargon.christmas/scripts/lights.gdshader")
+
+@export var leds := false
+@export var foliage := false
+var display_name := "Christmas Tinsel"
+var rope: Node3D
+var pins := {}
+var hands := {}
+var marks := {}
+var lamps := ShaderMaterial.new()
+var ornaments: MultiMesh
+var leaves: MultiMesh
+var program := 7
+var powered := true
+var _asleep := false
+
+func _load_settings(state: PackedStringArray) -> void:
+	if leds:
+		display_name = "Christmas LED Garland" if foliage else "Christmas String Lights"
+		var saved := TreeLights.IDS.find(state[0].trim_prefix("off_"))
+		program = saved if saved >= 0 else 7
+		powered = not state[0].begins_with("off_")
+		action_pressed.connect(_toggle)
+	lamps.shader = SHADER
+	lamps.set_shader_parameter("strand", true)
+	_update_light()
+	if not ClassDB.class_exists("VerletRope"):
+		push_warning("Christmas Decorations requires RetroXR's VerletRope for hanging strands.")
+		return
+	rope = ClassDB.instantiate("VerletRope") as Node3D
+	rope.name = "VerletRope"
+	rope.add_to_group("outline_exclude")
+	rope.segment_count = SEGMENTS
+	rope.segment_length = STEP
+	rope.tube_sides = 6
+	rope.tube_radius = .009 if foliage or not leds else .003
+	rope.collision_radius = .046 if foliage else (.014 if leds else .024)
+	rope.rope_color = Color("18372b") if leds else Color("b68225")
+	rope.start_node = self
+	rope.start_anchor_offset = SOCKET
+	add_child(rope)
+	# Spawn coiled instead of laying a three metre free tail through the floor.
+	var coil := PackedVector3Array()
+	var origin := to_global(SOCKET)
+	for i in SEGMENTS+1:
+		var angle := i * .31
+		coil.append(origin + Vector3(.16*sin(angle), i*.002, .16*(1.0-cos(angle))))
+	rope.restore_points(coil)
+	ornaments = _batch("Decorations", BULB if leds else FOIL, 30 if leds else SEGMENTS, lamps if leds else null)
+	if foliage:
+		leaves = _batch("Foliage", SPRIG, SEGMENTS)
+	for k in range(2, state.size()):
+		var values := state[k].split(",")
+		if values.size() == 4:
+			var index := values[0].to_int()
+			var point := Vector3(values[1].to_float(), values[2].to_float(), values[3].to_float())
+			if index > 0 and index <= SEGMENTS and point.is_finite():
+				_pin(index, point)
+
+func _batch(label: String, mesh: Mesh, count: int, material: Material = null) -> MultiMesh:
+	var batch := MultiMeshInstance3D.new()
+	batch.name = label
+	batch.top_level = true
+	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var instances := MultiMesh.new()
+	instances.transform_format = MultiMesh.TRANSFORM_3D
+	instances.mesh = mesh
+	instances.instance_count = count
+	batch.multimesh = instances
+	batch.material_override = material
+	add_child(batch)
+	batch.global_transform = Transform3D.IDENTITY
+	return instances
+
+func _save_settings() -> void:
+	var state := PackedStringArray([("off_" if not powered else "") + TreeLights.IDS[program], _mount()])
+	for i: int in pins:
+		var p: Vector3 = pins[i]
+		state.append("%d,%.4f,%.4f,%.4f" % [i,p.x,p.y,p.z])
+	set_meta(&"model_variant", "|".join(state))
+
+func _update_light() -> void:
+	lamps.set_shader_parameter("pattern", program if powered else -1)
+
+func _toggle(_hand: Variant) -> void:
+	powered = not powered
+	_update_light()
+	_save_settings()
+
+func options_choices() -> Array:
+	var rows := [{"caption":"Wall clips", "items":["Release all"], "selected":-1}]
+	if leds:
+		rows.append({"caption":"Lights", "items":["Off","On"], "selected":int(powered)})
+		for i in TreeLights.PROGRAMS.size():
+			var selected := program - i*3
+			rows.append({"caption":["Patterns","Effects","Other"][i], "items":TreeLights.PROGRAMS[i],
+				"selected":selected if selected >= 0 and selected < 3 else -1})
+	return rows
+
+func options_choose(row: int, item: int) -> void:
+	if row == 0 and item == 0:
+		for i: int in pins.keys():
+			_unpin(i)
+		if stick.is_stuck():
+			stick.peel()
+	elif leds and row == 1 and item in [0,1]:
+		powered = item == 1
+	elif leds and row >= 2 and row < 5 and item >= 0 and item < TreeLights.PROGRAMS[row-2].size():
+		program = (row-2)*3 + item
+		powered = true
+	_update_light()
+	_save_settings()
+
+func _mark(i: int, at: Vector3, preview: bool) -> void:
+	if not marks.has(i):
+		var bead := MeshInstance3D.new()
+		var sphere := SphereMesh.new()
+		sphere.radius = (.046 if preview else .028) if foliage else (.021 if leds else .039)
+		sphere.height = sphere.radius*2
+		sphere.radial_segments = 8
+		sphere.rings = 4
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.albedo_color = Color("60ffbb") if preview else Color("eeb956")
+		sphere.material = mat
+		bead.mesh = sphere
+		bead.add_to_group("outline_exclude")
+		bead.top_level = true
+		bead.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(bead)
+		marks[i] = bead
+	marks[i].global_position = at
+
+func _clear_mark(i: int) -> void:
+	if marks.has(i):
+		marks[i].queue_free()
+		marks.erase(i)
+
+func _pin(i: int, at: Vector3) -> void:
+	if rope.hold_point(i, at):
+		pins[i] = at
+		_mark(i, at, false)
+
+func _unpin(i: int) -> void:
+	rope.release_hold(i)
+	pins.erase(i)
+	_clear_mark(i)
+
+func _landing(i: int, at: Vector3) -> Variant:
+	# A cord has no face. Probe the nearby room shell, including ceilings.
+	var space := get_world_3d().direct_space_state
+	var best: Variant = null
+	var distance := REACH
+	for dir in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK, Vector3.UP]:
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at, at+dir*REACH, 1))
+		if hit.is_empty() or hit.normal.y > .55 or not hit.collider is StaticBody3D:
+			continue
+		var d := at.distance_to(hit.position)
+		if d <= distance:
+			distance = d
+			best = hit.position + hit.normal*(.055 if foliage else (.017 if leds else .036))
+	if best != null:
+		for j: int in pins:
+			if best.distance_to(pins[j]) > absi(j-i)*STEP + .012:
+				return null
+		if stick.is_stuck() and best.distance_to(to_global(SOCKET)) > i*STEP + .012:
+			return null
+	return best
+
+func _physics_process(_delta: float) -> void:
+	if not is_instance_valid(rope):
+		return
+	if rope.hold_count() != pins.size() or not hands.is_empty():
+		_track_hands()
+	if not pins.is_empty() and not freeze and not sleeping:
+		# The native solver drives the particles, but a one-ended lead needs
+		# tension on its loose controller once a wall clip replaces the hand.
+		var first: int = pins.keys().min()
+		var pull: Vector3 = pins[first] - to_global(SOCKET)
+		var excess := pull.length() - first*STEP
+		if excess > 0:
+			var axis := pull.normalized()
+			var speed := linear_velocity.dot(axis)
+			apply_central_force(axis * mass * maxf(0, excess*900.0 - speed*45.0))
+
+func _track_hands() -> void:
+	for i in range(1, SEGMENTS+1):
+		if pins.has(i):
+			if not rope.is_held(i):
+				rope.hold_point(i, pins[i])
+			continue
+		if rope.is_held(i):
+			if not hands.has(i):
+				# CordGrab returns the adjacent free particle when a clip is grabbed.
+				for j in [i-1, i+1]:
+					if pins.has(j):
+						_unpin(j)
+						_save_settings()
+						break
+			var target: Variant = _landing(i, rope.point_position(i))
+			hands[i] = target
+			if target == null:
+				_clear_mark(i)
+			else:
+				_mark(i, target, true)
+		elif hands.has(i):
+			_clear_mark(i)
+			if hands[i] != null:
+				_pin(i, hands[i])
+				_save_settings()
+			hands.erase(i)
+
+func _process(delta: float) -> void:
+	super(delta)
+	if not is_instance_valid(rope):
+		return
+	if _asleep and rope.is_sleeping():
+		return
+	_asleep = rope.is_sleeping()
+	var pts: PackedVector3Array = rope.get_points()
+	if pts.size() < SEGMENTS+1:
+		return
+	# A wall-mounted controller faces away from the wall. Keep the lamp row
+	# on that side, and use the local cable tangent to alternate left and right.
+	var front := global_basis.z.normalized() if foliage and stick.is_stuck() else Vector3.BACK
+	for i in SEGMENTS:
+		if leds and not foliage and i % 2:
+			continue
+		var center := (pts[i]+pts[i+1])*.5
+		var direction := pts[i+1]-pts[i]
+		var basis := Basis.IDENTITY
+		if (foliage or not leds) and direction.length_squared() > .000001:
+			basis = Basis(Quaternion(Vector3.RIGHT, direction.normalized()))
+		if foliage:
+			# Stagger neighbouring whorls to break up the repeating silhouette.
+			var whorl := basis * Basis(Vector3.RIGHT, i * 2.4)
+			leaves.set_instance_transform(i, Transform3D(whorl, center))
+			if i % 2:
+				continue
+			var along := basis.x
+			var outward := front.slide(along).normalized()
+			if outward.is_zero_approx():
+				outward = basis.z
+			var across := outward.cross(along)
+			center += outward * .041 + across * (.023 if i % 4 == 0 else -.023)
+		if leds:
+			ornaments.set_instance_transform(i >> 1, Transform3D(Basis.IDENTITY, center))
+		else:
+			var scale_x := Vector3(direction.length()/STEP,1,1)
+			ornaments.set_instance_transform(i, Transform3D(basis.scaled_local(scale_x), center))

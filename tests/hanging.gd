@@ -1,0 +1,118 @@
+extends SceneTree
+## Integration probe with RetroXR CordGrab, SurfaceStick and the native extension.
+const SCENE := "res://mods/xargon.christmas/scenes/%s.tscn"
+var grab := CordGrab.new()
+var wall := StaticBody3D.new()
+
+func _init() -> void:
+	run.call_deferred()
+
+func ticks(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+func mount(id: String, position: Vector3) -> Node3D:
+	var obj = load(SCENE % id).instantiate()
+	obj.position = position
+	obj.freeze = true
+	current_scene.add_child(obj)
+	await ticks(3)
+	obj.freeze = false
+	await ticks(4)
+	assert(obj.stick.is_stuck())
+	return obj
+
+func place(obj: Node3D, index: int, point: Vector3) -> void:
+	assert(grab.take(7, obj.rope, index, point))
+	await ticks(7)
+	assert(obj.hands.has(index))
+	grab.release(7)
+	await ticks(4)
+
+func run() -> void:
+	var room := Node3D.new()
+	root.add_child(room)
+	current_scene = room
+	var box := BoxShape3D.new()
+	box.size = Vector3(8,8,.1)
+	var shape := CollisionShape3D.new()
+	shape.shape = box
+	wall.add_child(shape)
+	wall.position.z = -.05
+	room.add_child(wall)
+	room.add_child(grab)
+	var wreath = await mount("wreath",Vector3(0,1.4,.15))
+	for k in 3:
+		wreath.options_choose(0,k)
+		assert(wreath.get_node("Model").mesh.resource_path.ends_with(wreath.STYLES[k]+".tres"))
+	assert(wreath.get_meta("model_variant") == "brass|wall")
+	wreath.free()
+	var ids := ["tinsel", "string", "garland"]
+	if OS.get_cmdline_user_args().has("preview"):
+		ids = ["garland"] if OS.get_cmdline_user_args().has("garland") else ["tinsel", "string"]
+	for id in ids:
+		var y := 1.65 if id == "tinsel" else .85
+		var obj = await mount(id,Vector3(-1.25,y,.15))
+		assert(obj.rope.get_points().size() == 61)
+		await place(obj,30,Vector3(0,y,.10))
+		assert(obj.pins.has(30))
+		await place(obj,60,Vector3(1.25,y,.10))
+		assert(obj.pins.size() == 2)
+		await ticks(75)
+		assert(obj.rope.point_position(15).y < y-.10)
+		assert(obj.rope.point_position(45).y < y-.10)
+		if id == "garland":
+			assert(obj.leaves.instance_count == 60 and obj.ornaments.instance_count == 30)
+			assert(obj.leaves.mesh.get_faces().size() <= 240)
+		if id != "tinsel":
+			for p in 8:
+				obj.options_choose(2+floori(p/3.0),p%3)
+				assert(obj.lamps.get_shader_parameter("pattern") == p)
+			obj.action_pressed.emit(obj)
+			assert(obj.lamps.get_shader_parameter("pattern") == -1)
+			obj.action_pressed.emit(obj)
+		if not OS.get_cmdline_user_args().has("preview"):
+			var saved = obj.get_meta("model_variant")
+			var points = obj.rope.get_points()
+			var old_pose = obj.global_transform
+			obj.free()
+			obj = load(SCENE % id).instantiate()
+			obj.set_meta("model_variant", saved)
+			obj.transform = old_pose
+			room.add_child(obj)
+			assert(obj.rope.restore_points(points))
+			await ticks(8)
+			assert(obj.pins.size() == 2 and obj.stick.is_stuck())
+			var hit = obj.rope.closest_point(obj.pins[30])
+			assert(absi(hit.index-30) == 1)
+			await place(obj,hit.index,Vector3(.1,y,.65))
+			assert(obj.pins.size() == 1 and obj.pins.has(60))
+			obj.options_choose(0,0)
+			assert(obj.pins.is_empty() and not obj.stick.is_stuck())
+			obj.free()
+	if OS.get_cmdline_user_args().has("preview"):
+		await preview()
+	print("PASS hanging decorations")
+	quit()
+
+func preview() -> void:
+	var camera := Camera3D.new()
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	var single := OS.get_cmdline_user_args().has("garland")
+	camera.size = .93 if single else 1.63
+	camera.position = Vector3(0,.66 if single else 1.10,3)
+	root.add_child(camera)
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color("192941")
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_energy = .70
+	camera.environment = env
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-35,-25,0)
+	sun.light_energy = .87
+	root.add_child(sun)
+	root.msaa_3d = Viewport.MSAA_4X
+	for frame in 6:
+		await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png("/tmp/garland.png" if single else "/tmp/strands.png")

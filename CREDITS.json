@@ -1,0 +1,27 @@
+{
+  "project": "Christmas Decorations",
+  "author": "Xargon",
+  "license": "GPL-3.0-only",
+  "license_file": "LICENSE",
+  "notice": "You may redistribute and modify Christmas Decorations under the GNU General Public License version 3. It comes without warranty. See LICENSE for the complete terms.",
+  "assets": {
+    "models": "Original procedural meshes. The three firs, lights, wreaths, LED garland, tinsel, rug and gifts use no imported third-party models, textures or audio.",
+    "generators": ["tools/firs.py", "tools/build_models.py", "tools/hanging.py", "tools/bake.gd"],
+    "preview": "Rendered from Christmas Decorations in Godot. No engine binary, font file or external art is bundled.",
+    "rebuild": "From the extracted mod directory with Python 3, NumPy and Godot 4.7.2, run these commands in order.",
+    "commands": ["python3 tools/firs.py", "python3 tools/build_models.py", "python3 tools/hanging.py", "godot --headless -s tools/bake.gd -- firs", "godot --headless -s tools/bake.gd -- hanging", "godot --headless -s tools/bake.gd"]
+  },
+  "host": {
+    "name": "RetroXR",
+    "source": "https://github.com/XargonWan/RetroXR/tree/a774d2d45f9502367f3762eabb4433add55d0431",
+    "license": "GPL version 3 with the limited Meta SDK permission in the host's LICENSE-EXCEPTION.md",
+    "usage": "Uses the host's mod API, SurfaceStick, CordGrab, VerletRope and Godot XR Tools (MIT, Bastiaan Olij and contributors). These dependencies and Meta SDK components are not distributed here."
+  },
+  "tooling": {
+    "source": "https://github.com/XargonWan/retroxr-mod-tardis/tree/b3b3fcd6661ade3e1da57d46c9b52f12ae033e93",
+    "author": "XargonWan",
+    "changes": "2026-12-12. Adapted the packer, publisher display name and release workflow for Christmas Decorations. Adapted the publisher tests and reused the version tests. No TARDIS art or audio is included.",
+    "license": "GPL version 3. Separate upstream terms for the release notes generator are documented in the source archive.",
+    "scope": "Release automation is not part of the installed mod."
+  }
+}

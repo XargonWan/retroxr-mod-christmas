@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+# Adapted 2026-12-12 from XargonWan/retroxr-mod-tardis. See CREDITS.json.
+"""Pack this mod into the zip RetroXR loads from <data root>/mods/, and check it the way the loader will.
+
+  python3 tools/pack_mod.py                       # writes dist/xargon.christmas-<version>.zip
+  python3 tools/pack_mod.py --out some/where.zip
+  python3 tools/pack_mod.py --version 0.19.0      # the release workflow: the version computed from the commits
+
+It mirrors RetroXR/DevTools/mods/pack_mod.gd, which needs a whole RetroXR checkout and a Godot binary: a pack is
+source files only (.gd, .tscn, .json, .png and the like, the same list), laid out as mods/<id>/... and read back
+before this exits. The rules that matter, from the loader:
+
+  - mod.json must parse, its id must be the folder's, and its entry script must be in the pack
+  - res/thumbnail.png (kept in res/ in the repository, with the screenshots) must be a readable PNG, 16:9, at least
+    512x288 (the Mods page and the mod.io logo). It goes into the pack as mods/<id>/thumbnail.png, where the loader
+    reads it; the rest of res/ (screenshots) is for the README and stays out of the pack
+  - nothing may be the game's own file (project.godot, uid_cache.bin, ...)
+
+Exit status is non-zero, and no zip is left behind, if any check fails.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import struct
+import sys
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+THUMBNAIL = "thumbnail.png"  # its name in the pack
+THUMBNAIL_SOURCE = Path("res") / THUMBNAIL  # where it lives in the repository
+THUMBNAIL_MIN = (512, 288)
+THUMBNAIL_ASPECT = 16.0 / 9.0
+# Include the editable mesh sources explicitly. Keep CI, caches and unrelated
+# assets out even if a local checkout contains additional files.
+GENERATORS = ("tools/firs.py", "tools/build_models.py", "tools/hanging.py", "tools/bake.gd")
+REQUIRED = ("LICENSE", "CREDITS.json", "mod.json", "mod_main.gd", "mod_main.gd.uid", *GENERATORS)
+RUNTIME = ("models/*.tres", "scenes/*.tscn", "scripts/*.gd", "scripts/*.gdshader",
+           "scripts/*.gd.uid", "scripts/*.gdshader.uid")
+
+
+def fail(message: str) -> None:
+    print(f"[pack] {message}", file=sys.stderr)
+    sys.exit(1)
+
+
+def png_size(data: bytes) -> tuple[int, int]:
+    """Width and height from the IHDR chunk; fails on anything that is not a PNG."""
+    if len(data) < 24 or data[:8] != b"\x89PNG\r\n\x1a\n" or data[12:16] != b"IHDR":
+        fail(f"{THUMBNAIL} is not a readable PNG")
+    return struct.unpack(">II", data[16:24])
+
+
+def thumbnail_error(data: bytes) -> str:
+    width, height = png_size(data)
+    if width < THUMBNAIL_MIN[0] or height < THUMBNAIL_MIN[1]:
+        return f"{THUMBNAIL} is {width}x{height}; it must be at least {THUMBNAIL_MIN[0]}x{THUMBNAIL_MIN[1]}"
+    if abs(width / height - THUMBNAIL_ASPECT) > 0.02:
+        return f"{THUMBNAIL} is {width}x{height}; it must be 16:9 (1280x720 is the usual size)"
+    return ""
+
+
+def collect() -> list[Path]:
+    files = {Path(name) for name in REQUIRED}
+    for pattern in RUNTIME:
+        files.update(p.relative_to(ROOT) for p in ROOT.glob(pattern))
+    for rel in files:
+        path = ROOT / rel
+        if not path.is_file() or path.is_symlink() or not path.stat().st_size:
+            fail(f"missing, empty or linked file: {rel}")
+    credits = json.loads((ROOT / "CREDITS.json").read_text(encoding="utf-8"))
+    if credits["license_file"] != "LICENSE" or credits["license"] != "GPL-3.0-only":
+        fail("check the project licence and CREDITS.json")
+    if set(credits["assets"]["generators"]) != set(GENERATORS):
+        fail("the model sources and CREDITS.json disagree")
+    return sorted(files)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--version", help="the version to put in the pack's mod.json (the release's, computed from the history)")
+    ap.add_argument("--out", type=Path, help="zip to write (default: dist/xargon.christmas-<version>.zip)")
+    args = ap.parse_args()
+
+    manifest = json.loads((ROOT / "mod.json").read_text(encoding="utf-8"))
+    mod_id = manifest.get("id", "")
+    if args.version:
+        manifest["version"] = args.version  # the repository's mod.json is not rewritten; only the pack carries it
+    version = manifest.get("version", "")
+    if not mod_id or not version:
+        fail("mod.json needs an id and a version")
+    thumb = ROOT / THUMBNAIL_SOURCE
+    if not thumb.is_file():
+        fail(f"no {THUMBNAIL_SOURCE}: every pack needs a preview image")
+    err = thumbnail_error(thumb.read_bytes())
+    if err:
+        fail(err)
+
+    out = args.out or ROOT / "dist" / f"{mod_id}-{version}.zip"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    prefix = f"mods/{mod_id}/"
+    members = collect()
+    if not members:
+        fail("nothing to pack")
+    with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as z:
+        for rel in members:
+            if rel.as_posix() == "mod.json" and args.version:
+                z.writestr(prefix + "mod.json", json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
+            else:
+                z.write(ROOT / rel, prefix + rel.as_posix())
+        z.write(thumb, prefix + THUMBNAIL)
+    print(f"[pack] wrote {out} ({len(members) + 1} files)")
+
+    # Read it back the way the loader does, and fail loudly rather than ship a pack the Mods page cannot show.
+    with zipfile.ZipFile(out) as z:
+        names = set(z.namelist())
+        for name in ("LICENSE", "CREDITS.json", *GENERATORS):
+            if prefix + name not in names or z.read(prefix + name) != (ROOT / name).read_bytes():
+                out.unlink()
+                fail(f"incomplete licence or source material: {name}")
+        try:
+            found = json.loads(z.read(prefix + "mod.json"))
+        except KeyError:
+            out.unlink()
+            fail(f"no {prefix}mod.json in the pack")
+        if found.get("id") != mod_id or found.get("version") != version:
+            out.unlink()
+            fail("the manifest in the pack does not match mod.json")
+        entry = str(found.get("entry", "")).removeprefix("res://")
+        if entry not in names:
+            out.unlink()
+            fail(f"entry script {entry} is not in the pack")
+        if prefix + THUMBNAIL not in names:
+            out.unlink()
+            fail(f"{THUMBNAIL} is not in the pack")
+        err = thumbnail_error(z.read(prefix + THUMBNAIL))
+        if err:
+            out.unlink()
+            fail(err)
+    print(f"[pack] verified: {mod_id} {version}")
+    print(out)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

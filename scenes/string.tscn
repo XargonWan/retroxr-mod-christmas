@@ -1,0 +1,62 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://mods/xargon.christmas/scripts/strand.gd" id="1"]
+[ext_resource type="Script" path="res://Scripts/Objects/highlights/pickable_highlight.gd" id="2"]
+[sub_resource type="StandardMaterial3D" id="Case"]
+albedo_color = Color(0.055, 0.20, 0.14, 1)
+
+[sub_resource type="BoxMesh" id="Switch"]
+size = Vector3(0.072, 0.105, 0.032)
+material = SubResource("Case")
+
+[sub_resource type="StandardMaterial3D" id="Gold"]
+albedo_color = Color(0.95, 0.61, 0.19, 1)
+metallic = 0.45
+
+[sub_resource type="CylinderMesh" id="Disc"]
+top_radius = 0.019
+bottom_radius = 0.019
+height = 0.005
+radial_segments = 12
+rings = 1
+material = SubResource("Gold")
+
+[sub_resource type="BoxShape3D" id="Body"]
+size = Vector3(0.072, 0.105, 0.032)
+
+[node name="ChristmasString" type="RigidBody3D" groups=["spawned"]]
+collision_layer = 4
+collision_mask = 196613
+mass = 0.08
+linear_damp = 2.0
+continuous_cd = true
+script = ExtResource("1")
+leds = true
+
+[node name="Model" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, 0.017)
+mesh = SubResource("Switch")
+
+[node name="Button" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, 0.035)
+rotation = Vector3(1.570796, 0, 0)
+mesh = SubResource("Disc")
+
+[node name="PickableHighlight" type="Node3D" parent="."]
+script = ExtResource("2")
+
+[node name="PointerArea" type="StaticBody3D" parent="."]
+collision_layer = 1048576
+collision_mask = 0
+
+[node name="Body" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0, 0.017)
+shape = SubResource("Body")
+
+[node name="Body" type="CollisionShape3D" parent="PointerArea"]
+position = Vector3(0, 0, 0.017)
+shape = SubResource("Body")
+
+[node name="SurfaceRay" type="RayCast3D" parent="."]
+target_position = Vector3(0, 0, -0.12)
+collision_mask = 1
