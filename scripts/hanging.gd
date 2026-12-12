@@ -2,6 +2,19 @@ extends XRToolsPickable
 ## Use the same hand, beam, detach and reparent logic as RetroXR's poster.
 
 const REACH := 0.35
+## Every way to look for a surface: faces, edges and corners of a cube. Six axis
+## rays miss slanted walls, door frames and room corners that a held cord is
+## right beside.
+const DIRECTIONS := [
+	Vector3(-1, -1, -1), Vector3(-1, -1, 0), Vector3(-1, -1, 1),
+	Vector3(-1, 0, -1), Vector3(-1, 0, 0), Vector3(-1, 0, 1),
+	Vector3(-1, 1, -1), Vector3(-1, 1, 0), Vector3(-1, 1, 1),
+	Vector3(0, -1, -1), Vector3(0, -1, 0), Vector3(0, -1, 1),
+	Vector3(0, 0, -1), Vector3(0, 0, 1), Vector3(0, 1, -1),
+	Vector3(0, 1, 0), Vector3(0, 1, 1), Vector3(1, -1, -1),
+	Vector3(1, -1, 0), Vector3(1, -1, 1), Vector3(1, 0, -1),
+	Vector3(1, 0, 0), Vector3(1, 0, 1), Vector3(1, 1, -1),
+	Vector3(1, 1, 0), Vector3(1, 1, 1)]
 ## World (1) for the room shell, pickable (3) for the objects standing in it.
 const SURFACES := (1 << 0) | (1 << 2)
 var _was_held := false
@@ -63,8 +76,8 @@ func _nearby_surface(at: Vector3) -> Dictionary:
 	var space := get_world_3d().direct_space_state
 	var best := {}
 	var distance := REACH
-	for dir in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK, Vector3.UP, Vector3.DOWN]:
-		var hit := _cast(space, at, at + dir * REACH)
+	for dir: Vector3 in DIRECTIONS:
+		var hit := _cast(space, at, at + dir.normalized() * REACH)
 		if not _usable(hit):
 			continue
 		var d := at.distance_to(hit.position)

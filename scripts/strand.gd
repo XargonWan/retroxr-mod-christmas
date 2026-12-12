@@ -3,6 +3,8 @@ extends "res://mods/xargon.christmas/scripts/hanging.gd"
 const TreeLights := preload("res://mods/xargon.christmas/scripts/tree.gd")
 const SEGMENTS := 60
 const STEP := 0.05
+## How far past its length a clip may pull the cord, which stretches a little.
+const SLACK := 0.05
 const SOCKET := Vector3(0, .05, .02)
 const FOIL := preload("res://mods/xargon.christmas/models/foil.tres")
 const SPRIG := preload("res://mods/xargon.christmas/models/sprig.tres")
@@ -27,6 +29,7 @@ var _unbound := {}
 var _bind_clock := 0.0
 var _bind_tries := 0
 var _moved := false
+var _why := ""
 var hands := {}
 var marks := {}
 var lamps := ShaderMaterial.new()
@@ -249,14 +252,22 @@ func _unpin(i: int) -> void:
 func _landing(i: int, at: Vector3) -> Variant:
 	var hit := _nearby_surface(at)
 	if hit.is_empty():
-		return null
+		return _refuse("no surface within %d cm" % roundi(REACH*100))
 	var best: Vector3 = hit.position + hit.normal*(.055 if foliage else (.017 if leds else .036))
 	for j: int in pins:
-		if best.distance_to(pins[j]) > absi(j-i)*STEP + .012:
-			return null
-	if stick.is_stuck() and best.distance_to(to_global(SOCKET)) > i*STEP + .012:
-		return null
+		if best.distance_to(pins[j]) > absi(j-i)*STEP + SLACK:
+			return _refuse("the cord is too short from clip %d to here" % j)
+	if stick.is_stuck() and best.distance_to(to_global(SOCKET)) > i*STEP + SLACK:
+		return _refuse("the cord is too short from the end block to here")
+	_why = ""
 	return {"point": best, "host": hit.host}
+
+## Said once per reason, not every tick, so the log can answer "why did it not clip here".
+func _refuse(reason: String) -> Variant:
+	if reason != _why:
+		_why = reason
+		print("[Christmas] no clip here: ", reason)
+	return null
 
 ## Clips ride what they hang on: a moved or carried object takes its clips along.
 func _follow_hosts() -> void:
