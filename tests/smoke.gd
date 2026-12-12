@@ -21,8 +21,11 @@ func run() -> void:
 				triangles += child.mesh.get_faces().size() / 3
 			elif child is MultiMeshInstance3D:
 				triangles += child.multimesh.instance_count * child.multimesh.mesh.get_faces().size() / 3
-		if id.get_slice(":", 1) in Entry.GIFTS:
-			assert(obj.display_name() == Entry.GIFTS[id.get_slice(":", 1)] and obj.display_name().contains("Present Box"))
+		var short := id.get_slice(":", 1)
+		if short in Entry.GIFTS:
+			assert(obj.display_name() == Entry.GIFTS[short] and obj.display_name().contains("Present Box"))
+		if short == "rug":
+			assert(obj.display_name() == Entry.FLOOR[short])
 		if id.ends_with(":string") or id.ends_with(":garland"):
 			assert(obj.has_method("toggle_options_ui"))
 		if id.ends_with(":wreath"):

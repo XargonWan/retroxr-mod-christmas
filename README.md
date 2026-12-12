@@ -6,7 +6,7 @@
 
 Place `xargon.christmas-0.3.1.zip` in your RetroXR data folder under `mods/` (usually `~/retroxr/mods/` on desktop). Remove earlier copies of the ZIP first. Enable Christmas Decorations in MODS and restart RetroXR.
 
-1. Open SPAWN → Furniture. Place **Christmas Rug** first and **Christmas Tree** in the centre. Both use the floor placement preview.
+1. Open SPAWN → Furniture. Place **Red Christmas Rug** first and **Christmas Tree** in the centre. Both use the floor placement preview.
 2. Under SPAWN → Furniture choose any number of Christmas Present Boxes. Red, Green (tall), Blue (wide) and Orange (small) have different sizes and ribbons.
 3. Open the tree's object menu. New trees start with **Classic**. Select **Classic**, **Nordic** or **Alpine** and a lighting pattern. Switching styles keeps the pattern. Each tree remembers its own settings through the room's model variant field.
 4. Choose **Off** or **On** in the menu. While holding the tree, press the trigger or use Shift + left click on desktop to toggle power. The tree also accepts a remote power command.

@@ -7,7 +7,7 @@
 [sub_resource type="BoxShape3D" id="Body"]
 size = Vector3(0.535, 0.535, 0.095)
 
-[node name="ChristmasWreath" type="RigidBody3D" groups=["spawned"]]
+[node name="Christmas Wreath" type="RigidBody3D" groups=["spawned"]]
 collision_layer = 4
 collision_mask = 196613
 mass = 0.25

@@ -2,5 +2,5 @@
 
 [ext_resource type="PackedScene" path="res://mods/xargon.christmas/scenes/string.tscn" id="1"]
 
-[node name="ChristmasGarland" instance=ExtResource("1")]
+[node name="Christmas LED Garland" instance=ExtResource("1")]
 foliage = true

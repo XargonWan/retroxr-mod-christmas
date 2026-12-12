@@ -253,7 +253,7 @@ func _follow_hosts() -> void:
 			_unpin(i)
 			_save_settings()
 			continue
-		var at := host.to_global(hosts[i].local)
+		var at: Vector3 = host.to_global(hosts[i].local)
 		if at.distance_squared_to(pins[i]) > 1e-7:
 			pins[i] = at
 			rope.move_hold(i, at)
