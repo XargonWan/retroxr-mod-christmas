@@ -95,6 +95,29 @@ func run() -> void:
 			obj.options_choose(0,0)
 			assert(obj.pins.is_empty() and not obj.stick.is_stuck())
 			obj.free()
+	if not OS.get_cmdline_user_args().has("preview"):
+		# A clip on an object rides it.
+		var crate := RigidBody3D.new()
+		crate.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+		crate.freeze = true
+		crate.collision_layer = 4
+		var crate_shape := CollisionShape3D.new()
+		crate_shape.shape = BoxShape3D.new()
+		crate_shape.shape.size = Vector3(.3, .3, .3)
+		crate.add_child(crate_shape)
+		crate.position = Vector3(-.6, .85, .7)
+		room.add_child(crate)
+		var lead = await mount("string", Vector3(-1.25, .85, .15))
+		await place(lead, 40, Vector3(-.6, .85, .9))
+		assert(lead.pins.has(40) and lead.hosts.has(40) and lead.hosts[40].node == crate)
+		var before: Vector3 = lead.pins[40]
+		crate.position.x += .4
+		await ticks(3)
+		assert(is_equal_approx(lead.pins[40].x, before.x + .4))
+		lead.options_choose(0, 0)
+		assert(lead.hosts.is_empty())
+		lead.free()
+		crate.free()
 	if OS.get_cmdline_user_args().has("preview"):
 		view.free()
 		await preview()

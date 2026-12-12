@@ -2,6 +2,8 @@ extends XRToolsPickable
 ## Use the same hand, beam, detach and reparent logic as RetroXR's poster.
 
 const REACH := 0.35
+## World (1) for the room shell, pickable (3) for the objects standing in it.
+const SURFACES := (1 << 0) | (1 << 2)
 var _was_held := false
 var stick: Node
 var restoring := false
@@ -39,13 +41,31 @@ func _physics_process(_delta: float) -> void:
 			stick.stick_to.call_deferred(hit.collider, hit.position, hit.normal)
 	_was_held = freeze and not stick.is_stuck()
 
+## The node a clip hangs off, chosen as SurfaceStick's poster does: the nearest
+## pickable or spawned object, else the body that was hit.
+func _host_of(collider: Node) -> Node3D:
+	var node := collider
+	while node != null:
+		if node is XRToolsPickable or node.is_in_group("spawned"):
+			return node as Node3D
+		node = node.get_parent()
+	return collider as Node3D
+
+## Walls, ceilings and every object in the room count. Only a static surface that
+## faces up (the floor, a counter) is refused: a clip is not laid on the ground.
+func _usable(hit: Dictionary) -> bool:
+	if hit.is_empty() or not hit.collider is CollisionObject3D:
+		return false
+	var host := _host_of(hit.collider)
+	return host != self and (not hit.collider is StaticBody3D or hit.normal.y <= .55)
+
 func _nearby_surface(at: Vector3) -> Dictionary:
 	var space := get_world_3d().direct_space_state
 	var best := {}
 	var distance := REACH
-	for dir in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK, Vector3.UP]:
-		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at, at + dir * REACH, 1))
-		if hit.is_empty() or hit.normal.y > .55 or not hit.collider is StaticBody3D:
+	for dir in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK, Vector3.UP, Vector3.DOWN]:
+		var hit := _cast(space, at, at + dir * REACH)
+		if not _usable(hit):
 			continue
 		var d := at.distance_to(hit.position)
 		if d <= distance:
@@ -56,10 +76,17 @@ func _nearby_surface(at: Vector3) -> Dictionary:
 	var camera := get_viewport().get_camera_3d()
 	if best.is_empty() and camera:
 		var from := at + at.direction_to(camera.global_position) * .08
-		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, at, 1))
-		if not hit.is_empty() and hit.normal.y <= .55 and hit.collider is StaticBody3D:
+		var hit := _cast(space, from, at)
+		if _usable(hit):
 			best = hit
+	if not best.is_empty():
+		best["host"] = _host_of(best.collider)
 	return best
+
+func _cast(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> Dictionary:
+	var query := PhysicsRayQueryParameters3D.create(from, to, SURFACES)
+	query.exclude = [get_rid()]
+	return space.intersect_ray(query)
 
 func _process(_delta: float) -> void:
 	if not freeze or not get_viewport().use_xr:

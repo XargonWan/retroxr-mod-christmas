@@ -19,6 +19,13 @@ const MENU_REACH := .06
 var display_name := "Christmas Tinsel"
 var rope: Node3D
 var pins := {}
+## Clips on an object rather than the room shell: index -> {node, local}. The
+## pin's world point is the host's transform applied to `local`, every tick.
+var hosts := {}
+var _unbound := {}
+var _bind_clock := 0.0
+var _bind_tries := 0
+var _moved := false
 var hands := {}
 var marks := {}
 var lamps := ShaderMaterial.new()
@@ -72,6 +79,7 @@ func _load_settings(state: PackedStringArray) -> void:
 			var point := Vector3(values[1].to_float(), values[2].to_float(), values[3].to_float())
 			if index > 0 and index <= SEGMENTS and point.is_finite():
 				_pin(index, point)
+				_unbound[index] = true
 
 func _batch(label: String, mesh: Mesh, count: int, material: Material = null) -> MultiMesh:
 	var batch := MultiMeshInstance3D.new()
@@ -202,16 +210,27 @@ func _clear_mark(i: int) -> void:
 		marks[i].queue_free()
 		marks.erase(i)
 
-func _pin(i: int, at: Vector3) -> void:
+func _pin(i: int, at: Vector3, host: Node3D = null) -> void:
 	if rope.hold_point(i, at):
 		pins[i] = at
 		_mark(i, at, false)
+		_ride(i, host)
+
+## Static room geometry never moves, so only objects are followed.
+func _ride(i: int, host: Node3D) -> void:
+	if host != null and not host is StaticBody3D:
+		hosts[i] = {"node": host, "local": host.to_local(pins[i])}
+	else:
+		hosts.erase(i)
 
 func _unpin(i: int) -> void:
 	rope.release_hold(i)
 	pins.erase(i)
+	hosts.erase(i)
+	_unbound.erase(i)
 	_clear_mark(i)
 
+## A clip's landing: {point, host}, or null when nothing in reach takes it.
 func _landing(i: int, at: Vector3) -> Variant:
 	var hit := _nearby_surface(at)
 	if hit.is_empty():
@@ -222,7 +241,51 @@ func _landing(i: int, at: Vector3) -> Variant:
 			return null
 	if stick.is_stuck() and best.distance_to(to_global(SOCKET)) > i*STEP + .012:
 		return null
-	return best
+	return {"point": best, "host": hit.host}
+
+## Clips ride what they hang on: a moved or carried object takes its clips along.
+func _follow_hosts() -> void:
+	var moved := false
+	for i: int in hosts.keys():
+		var host: Variant = hosts[i].node
+		if not is_instance_valid(host) or not host.is_inside_tree():
+			# Deleted with its clips on it: let that part of the cord go.
+			_unpin(i)
+			_save_settings()
+			continue
+		var at := host.to_global(hosts[i].local)
+		if at.distance_squared_to(pins[i]) > 1e-7:
+			pins[i] = at
+			rope.move_hold(i, at)
+			if marks.has(i):
+				marks[i].global_position = at
+			moved = true
+	# The room's save reads the settings string, so write it once the host settles.
+	if moved:
+		_moved = true
+	elif _moved:
+		_moved = false
+		_save_settings()
+
+## Clips restored from a save are plain world points. Once the room's objects
+## are back, find what each one hangs on, and keep it there from then on.
+func _bind_restored(delta: float) -> void:
+	_bind_clock += delta
+	if _bind_clock < .5:
+		return
+	_bind_clock = 0.0
+	_bind_tries += 1
+	for i: int in _unbound.keys():
+		if not pins.has(i):
+			_unbound.erase(i)
+			continue
+		var hit := _nearby_surface(pins[i])
+		if hit.is_empty() or pins[i].distance_to(hit.position) > .09:
+			continue
+		_ride(i, hit.host)
+		_unbound.erase(i)
+	if _bind_tries >= 20:
+		_unbound.clear()
 
 func _physics_process(delta: float) -> void:
 	super(delta)
@@ -230,6 +293,10 @@ func _physics_process(delta: float) -> void:
 		return
 	if rope.hold_count() != pins.size() or not hands.is_empty():
 		_track_hands()
+	if not hosts.is_empty():
+		_follow_hosts()
+	if not _unbound.is_empty():
+		_bind_restored(delta)
 	if not pins.is_empty() and not freeze and not sleeping:
 		# The native solver drives the particles, but a one-ended lead needs
 		# tension on its loose controller once a wall clip replaces the hand.
@@ -260,11 +327,11 @@ func _track_hands() -> void:
 			if target == null:
 				_clear_mark(i)
 			else:
-				_mark(i, target, true)
+				_mark(i, target.point, true)
 		elif hands.has(i):
 			_clear_mark(i)
 			if hands[i] != null:
-				_pin(i, hands[i])
+				_pin(i, hands[i].point, hands[i].host)
 				_save_settings()
 			hands.erase(i)
 
