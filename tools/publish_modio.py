@@ -22,6 +22,11 @@ The rules this follows (they are the same for every RetroXR mod):
   - A failure never fails the workflow: it is printed as a warning and written to the run's summary, and the exit
     status is 0. A failed logo is a warning too, and the mod is still created.
 
+Which domain: reads of the game use api.mod.io. Anything done with an access token belongs to a user, and mod.io serves
+that on the user's own domain, u-<user id>.modapi.io (the Users API), not the game's g-<game id>.modapi.io (the Games
+API, meant for an API key). The game domain let a token read and refused it as "does not grant access to this
+resource" when it tried to create a mod, so writes try the user's domain first and the game's second.
+
 Only the standard library, so the workflow needs no install step.
 """
 
@@ -71,6 +76,34 @@ def game_api(game_id: int) -> str:
     return f"https://g-{game_id}.modapi.io/v1"
 
 
+def user_api(user_id: int) -> str:
+    return f"https://u-{user_id}.modapi.io/v1"
+
+
+def find_user(token: str, game_id: int) -> int | None:
+    """The account the token belongs to, or None when mod.io will not say."""
+    for base in (API, game_api(game_id)):
+        try:
+            return int(request("GET", "/me", token, base=base)["id"])
+        except (ModioError, KeyError, TypeError, ValueError):
+            continue
+    return None
+
+
+def write(method: str, path: str, token: str, bases: list[str], **kw) -> dict:
+    """A write, tried on each domain in turn while mod.io answers 403 (see the module docs)."""
+    refused = []
+    for base in bases:
+        try:
+            return request(method, path, token, base=base, **kw)
+        except ModioError as e:
+            if "HTTP 403" not in str(e):
+                raise
+            refused.append(str(e))
+    tried = ", ".join(b.split("//")[1].split("/")[0] for b in bases)
+    raise ModioError(f"{refused[0]} (refused on every domain tried: {tried})")
+
+
 def request(method: str, path: str, token: str, query: dict | None = None,
             fields: dict[str, str] | None = None, files: dict[str, Path] | None = None, base: str = API) -> dict:
     """One call to the API; returns the parsed JSON, raises ModioError with mod.io's own message."""
@@ -102,20 +135,28 @@ def find_game(token: str) -> int:
     return int(found[0]["id"])
 
 
-def find_mod(token: str, game_id: int, name_id: str) -> dict | None:
-    """The mod, or None. A private mod is not in the public listing, so the account's own mods are looked at too."""
+def find_mod(token: str, game_id: int, name_id: str, bases: list[str], warnings: list[str]) -> dict | None:
+    """The mod, or None. A private mod is not in the public listing, so the account's own mods are looked at too.
+    A lookup mod.io refuses is not "no such mod": it is a warning, so a failed create can be read against it."""
     for path, query in ((f"/games/{game_id}/mods", {"name_id": name_id}),
                         ("/me/mods", {"game_id": game_id, "name_id": name_id})):
-        try:
-            found = request("GET", path, token, query, base=game_api(game_id)).get("data", [])
-        except ModioError:
-            continue
-        if found:
-            return found[0]
+        refused = []
+        for base in bases:
+            try:
+                found = request("GET", path, token, query, base=base).get("data", [])
+            except ModioError as e:
+                refused.append(str(e))
+                continue
+            if found:
+                return found[0]
+            refused.clear()
+            break
+        if refused:
+            warnings.append(f"could not look the mod up ({path}): {refused[0]}")
     return None
 
 
-def create_mod(token: str, game_id: int, name: str, name_id: str, summary: str, description: str,
+def create_mod(token: str, game_id: int, bases: list[str], name: str, name_id: str, summary: str, description: str,
                thumbnail: Path | None, warnings: list[str]) -> dict:
     """A private mod with placeholders. The logo is tried with the mod and, if mod.io refuses it, the mod is made
     without it (mod.io wants a logo, so that is a warning and the author adds one by hand)."""
@@ -123,10 +164,10 @@ def create_mod(token: str, game_id: int, name: str, name_id: str, summary: str, 
               "description": description, "visible": "0"}
     if thumbnail and thumbnail.is_file():
         try:
-            return request("POST", f"/games/{game_id}/mods", token, fields=fields, files={"logo": thumbnail}, base=game_api(game_id))
+            return write("POST", f"/games/{game_id}/mods", token, bases, fields=fields, files={"logo": thumbnail})
         except ModioError as e:
             warnings.append(f"the logo was refused, creating the mod without it: {e}")
-    return request("POST", f"/games/{game_id}/mods", token, fields=fields, base=game_api(game_id))
+    return write("POST", f"/games/{game_id}/mods", token, bases, fields=fields)
 
 
 def publish(args: argparse.Namespace, token: str, warnings: list[str]) -> str:
@@ -137,12 +178,14 @@ def publish(args: argparse.Namespace, token: str, warnings: list[str]) -> str:
         return f"dry run: would add {args.zip.name} (version {args.version}) to mod {name_id!r} of game {GAME_NAME_ID!r}"
 
     game_id = find_game(token)
-    mod = find_mod(token, game_id, name_id)
+    user_id = find_user(token, game_id)
+    bases = ([user_api(user_id)] if user_id else []) + [game_api(game_id)]
+    mod = find_mod(token, game_id, name_id, bases, warnings)
     created = mod is None
     if created:
         readme = args.readme.read_text(encoding="utf-8") if args.readme and args.readme.exists() else name
         manifest = json.loads(Path("mod.json").read_text(encoding="utf-8")) if Path("mod.json").exists() else {}
-        mod = create_mod(token, game_id, manifest.get("name") or name, name_id, manifest.get("description", name), readme,
+        mod = create_mod(token, game_id, bases, manifest.get("name") or name, name_id, manifest.get("description", name), readme,
                          args.thumbnail, warnings)
     mod_id = int(mod["id"])
     if not created:
@@ -150,9 +193,8 @@ def publish(args: argparse.Namespace, token: str, warnings: list[str]) -> str:
         have = request("GET", f"/games/{game_id}/mods/{mod_id}/files", token, base=game_api(game_id)).get("data", [])
         if any(f.get("version") == args.version for f in have):
             return f"version {args.version} is already on {mod.get('profile_url') or f'mod {mod_id}'}: nothing added"
-    request("POST", f"/games/{game_id}/mods/{mod_id}/files", token,
-            fields={"version": args.version, "changelog": notes, "active": "1"}, files={"filedata": args.zip},
-            base=game_api(game_id))
+    write("POST", f"/games/{game_id}/mods/{mod_id}/files", token, bases,
+          fields={"version": args.version, "changelog": notes, "active": "1"}, files={"filedata": args.zip})
     where = mod.get("profile_url") or f"mod {mod_id}"
     visibility = "" if created else f" (visibility left as it was)"
     return f"{'created PRIVATE mod and ' if created else ''}added {args.zip.name} as version {args.version} to {where}{visibility}"

@@ -21,12 +21,17 @@ import publish_modio as p  # noqa: E402
 calls: list = []
 EXISTING = None
 FILES: list = []  # the files the existing mod already has
+REFUSE = None  # a domain that answers 403 to every write
 
 
 def fake(method, path, token, query=None, fields=None, files=None, base=p.API):
     calls.append((method, path, dict(fields or {}), list(files or {}), base))
     if path == "/games":
         return {"data": [{"id": 7}]}
+    if path == "/me":
+        return {"id": 3}
+    if REFUSE and method == "POST" and base == REFUSE:
+        raise p.ModioError(f"{method} {path} -> HTTP 403: Your personal access token does not grant access to this resource.")
     if method == "GET" and path.endswith("/files"):
         return {"data": FILES}
     if method == "GET":
@@ -42,7 +47,7 @@ def args(zip_path: Path, **kw) -> argparse.Namespace:
 
 
 def main() -> int:
-    global EXISTING, FILES
+    global EXISTING, FILES, REFUSE
     failed = cases = 0
 
     def check(name: str, ok: bool) -> None:
@@ -66,7 +71,7 @@ def main() -> int:
         check("existing mod: version sent", posts[0][2]["version"] == "1.2.3")
         check("existing mod: visibility never sent", all("visible" not in c[2] for c in calls))
 
-        check("writes go to the game's own domain", posts[0][4] == "https://g-7.modapi.io/v1")
+        check("writes go to the user's domain", posts[0][4] == "https://u-3.modapi.io/v1")
         check("the game lookup uses api.mod.io", calls[0][4] == p.API)
 
         FILES = [{"version": "1.2.3"}]
@@ -87,6 +92,13 @@ def main() -> int:
         check("new mod: file added to it", any(c[1] == "/games/7/mods/99/files" for c in calls))
         check("new mod: slug follows the repo", created[0][2]["name_id"] == "some-mod")
         check("new mod: display name from manifest", created[0][2]["name"] == "Christmas Decorations")
+
+        REFUSE = "https://u-3.modapi.io/v1"
+        calls.clear()
+        p.publish(args(z), "t", [])
+        check("403 on the user's domain: the game's domain is tried",
+              [c[4] for c in calls if c[0] == "POST" and c[1] == "/games/7/mods"] == [REFUSE, "https://g-7.modapi.io/v1"])
+        REFUSE = None
 
         os.environ["MODIO_MOD_SLUG"] = "other-slug"
         calls.clear()
