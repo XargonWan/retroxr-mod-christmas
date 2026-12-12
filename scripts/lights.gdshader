@@ -32,12 +32,17 @@ void vertex() {
 	float bulb = strand ? float(INSTANCE_ID) : round(UV.x);
 	float level = brightness(pattern, bulb, TIME);
 	vec3 tint = bulb_color(bulb);
-	// Keep the secondary channels below clipping in both renderers.
+	// A lit bulb burns white at the centre, which reads as brighter than any
+	// saturated colour can. This is a vertex colour: no lights, no extra pass.
+	float hot = level * level * 0.3;
 	if (OUTPUT_IS_SRGB) {
-		COLOR.rgb = tint * (0.075 + level * 0.925);
+		COLOR.rgb = mix(tint, vec3(1.0), hot) * (0.1 + level * 0.9);
 	} else {
-		COLOR.rgb = pow(tint, vec3(2.2)) * (0.005 + level * 1.7);
+		// Past 1.0 only matters where the renderer keeps HDR and glow is on.
+		COLOR.rgb = mix(pow(tint, vec3(2.2)), vec3(1.0), hot) * (0.008 + level * 2.6);
 	}
+	// Strand bulbs are separate instances: swell them a little while lit.
+	if (strand) VERTEX *= 1.0 + level * 0.35;
 }
 
 void fragment() {
