@@ -8,6 +8,7 @@
 Environment:
   MODIO_PAT      the OAuth2 access token (Read + Write) of an account that manages the mod. Required.
   MODIO_MOD_SLUG   the mod's name_id, the last part of mod.io/g/retroxr/m/<name_id>. Default: the repository's name.
+                   Only letters, digits and '-' are valid; anything else is turned into '-'.
 
 The rules this follows (they are the same for every RetroXR mod):
 
@@ -36,6 +37,7 @@ import argparse
 import json
 import mimetypes
 import os
+import re
 import sys
 import uuid
 import urllib.error
@@ -74,6 +76,12 @@ def game_api(game_id: int) -> str:
     """mod.io refuses writes on api.mod.io ("Using api.mod.io is deprecated", HTTP 404) and wants the game's own
     domain, g-<game id>.modapi.io. The game's id is only known after the first lookup, so that one uses API."""
     return f"https://g-{game_id}.modapi.io/v1"
+
+
+def slugify(text: str) -> str:
+    """mod.io's name_id: letters, digits and '-' only. A repository or variable called christmas_decorations is
+    refused with HTTP 422 on every lookup, which then reads as "no such mod"."""
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
 
 
 def user_api(user_id: int) -> str:
@@ -172,7 +180,7 @@ def create_mod(token: str, game_id: int, bases: list[str], name: str, name_id: s
 
 def publish(args: argparse.Namespace, token: str, warnings: list[str]) -> str:
     name = args.repo.split("/")[-1]
-    name_id = os.environ.get("MODIO_MOD_SLUG") or name
+    name_id = slugify(os.environ.get("MODIO_MOD_SLUG") or name)
     notes = args.notes.read_text(encoding="utf-8") if args.notes and args.notes.exists() else ""
     if args.dry_run:
         return f"dry run: would add {args.zip.name} (version {args.version}) to mod {name_id!r} of game {GAME_NAME_ID!r}"

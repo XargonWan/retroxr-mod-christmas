@@ -105,6 +105,12 @@ def main() -> int:
         p.publish(args(z), "t", [])
         check("MODIO_MOD_SLUG overrides the name_id", [c for c in calls if c[1] == "/games/7/mods" and c[0] == "POST"][0][2]["name_id"] == "other-slug")
 
+        os.environ["MODIO_MOD_SLUG"] = "Christmas_Decorations"
+        calls.clear()
+        p.publish(args(z), "t", [])
+        check("an underscore in the slug becomes '-'", [c for c in calls if c[1] == "/games/7/mods" and c[0] == "POST"][0][2]["name_id"] == "christmas-decorations")
+        os.environ.pop("MODIO_MOD_SLUG", None)
+
         os.environ.pop("MODIO_PAT", None)
         sys.argv = ["x", "--zip", str(z), "--version", "1", "--repo", "X/y"]
         # main() prints the warning as a GitHub annotation; here it is expected, so it is kept out of the run's log

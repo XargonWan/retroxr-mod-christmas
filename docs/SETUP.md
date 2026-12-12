@@ -17,7 +17,7 @@ The first push to main publishes the version in mod.json (v0.3.1) after checks p
 
 ## Optional mod.io upload
 
-Before pushing, open Settings → Secrets and variables → Actions. Add MODIO_PAT as a repository secret with read and write access. If the mod.io name_id differs from the repository name, set MODIO_MOD_SLUG as a repository variable to the last part of the mod URL. Never commit a token. A new listing starts private. Check the listing and logo before changing visibility.
+Before pushing, open Settings → Secrets and variables → Actions. Add MODIO_PAT as a repository secret with read and write access. If the mod.io name_id differs from the repository name, set MODIO_MOD_SLUG as a repository variable to the last part of the mod URL. A name_id has only letters, digits and hyphens; an underscore is turned into a hyphen. Never commit a token. A new listing starts private. Check the listing and logo before changing visibility.
 
 With no token, GitHub Releases still works. To retry mod.io, run Actions → Release → Run workflow on main at the release commit. The workflow reuses the release ZIP and notes.
 
