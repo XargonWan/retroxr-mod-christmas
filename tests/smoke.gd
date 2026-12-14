@@ -256,7 +256,9 @@ func presents() -> void:
 	await process_frame
 	assert(box.opened and box.get_node("Body").disabled)
 	assert(lid == box.cover and lid.is_in_group("spawned"))
-	assert(box.find_children("*","AudioStreamPlayer3D",true,false).size() == 1)
+	var first_players := box.find_children("*","AudioStreamPlayer3D",true,false)
+	assert(first_players.size() == 1)
+	var first_chime = first_players[0]
 	assert(ScenePersistence.seen.size() == 1 and ScenePersistence.seen[0].type == "game_case")
 	assert(room.get_child_count() == 3)
 	var prize := room.get_child(2) as RetroGameCase
@@ -297,9 +299,10 @@ func presents() -> void:
 	free_lid.dropped.emit(free_lid)
 	assert(not free_lid.freeze)
 	var chime = red.find_children("*","AudioStreamPlayer3D",true,false)[0]
-	await chime.finished
-	await process_frame
-	assert(not is_instance_valid(chime))
+	# Either opening melody can finish first. Wait for both players to free
+	# themselves before tearing down the room and audio driver.
+	while is_instance_valid(first_chime) or is_instance_valid(chime):
+		await process_frame
 	red.free()
 	assert(not free_lid.is_queued_for_deletion())
 	hand.free()
