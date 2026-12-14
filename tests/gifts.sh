@@ -19,6 +19,13 @@ func deserialize_object(data: Dictionary) -> Node3D:
 	mesh.mesh.size = Vector3.ONE if oversize else Vector3(.10,.012,.09)
 	mesh.position = Vector3(.12,.06,-.2)
 	obj.add_child(mesh)
+	var collider := CollisionShape3D.new()
+	collider.shape = BoxShape3D.new()
+	collider.shape.size = mesh.mesh.size
+	collider.position = mesh.position
+	obj.add_child(collider)
+	# Measure the initial fit independently of how many physics ticks run before the next draw.
+	obj.gravity_scale = 0.0
 	return obj
 GD
 cat > registry.gd <<'GD'
