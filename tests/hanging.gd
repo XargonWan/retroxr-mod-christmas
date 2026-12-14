@@ -52,6 +52,10 @@ func run() -> void:
 		assert(wreath.get_node("Model").mesh.resource_path.ends_with(wreath.STYLES[k]+".tres"))
 	assert(wreath.get_meta("model_variant") == "brass|wall")
 	wreath.free()
+	for id in ["bells","mistletoe","stocking","merry","holidays","comet"]:
+		var decor = await mount(id,Vector3(0,1.4,.15))
+		assert(decor.get_meta("model_variant").ends_with("|wall"))
+		decor.free()
 	var ids := ["tinsel", "string", "garland"]
 	if OS.get_cmdline_user_args().has("preview"):
 		ids = ["garland"] if OS.get_cmdline_user_args().has("garland") else ["tinsel", "string"]

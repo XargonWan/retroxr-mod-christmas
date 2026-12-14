@@ -4,7 +4,7 @@ const PROGRAMS := [["Combo", "Waves", "Sequential"], ["Slo-glo", "Chase", "Slow 
 const IDS := ["combo", "waves", "sequential", "slo_glo", "chase", "fade", "twinkle", "steady"]
 const STYLES := ["classic", "nordic", "alpine"]
 var style := 0
-var display_name := "Christmas Tree"
+@export var display_name := "Christmas Tree"
 var powered := true
 var program := 7
 var _material: ShaderMaterial

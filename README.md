@@ -4,7 +4,7 @@
 
 ![Classic, Nordic and Alpine, rendered in Godot](res/comparison.png)
 
-Place `xargon.christmas-0.3.1.zip` in your RetroXR data folder under `mods/` (usually `~/retroxr/mods/` on desktop). Remove earlier copies of the ZIP first. Enable Christmas Decorations in MODS and restart RetroXR.
+Place the latest `xargon.christmas-<version>.zip` from GitHub Releases in your RetroXR data folder under `mods/` (usually `~/retroxr/mods/` on desktop). Remove earlier copies of the ZIP first. Enable Christmas Decorations in MODS and restart RetroXR.
 
 1. Open SPAWN → Furniture. Place **Red Christmas Rug** first and **Christmas Tree** in the centre. Both use the floor placement preview.
 2. Under SPAWN → Furniture choose any number of Christmas Present Boxes. Red (medium), Green (tall), Blue (wide), Purple (large) and Orange (small) have different sizes and ribbons.
@@ -19,9 +19,19 @@ Hold a present and press the trigger (Shift + left click on desktop), or choose 
 
 The room saves a reservation while the paper is closed. RetroXR creates the real object on opening, checks its bounds, then places it inside the hollow box. Library entries use your local games, music, videos and books. No game files are included. Small orange boxes favour disc games, tall green boxes favour tapes and books, wide blue boxes can fit a JAMMA board, and large purple boxes favour hardware. A compact TV uses 52% scale. Towers lie on their side. Cables and cabinets are excluded. When a category runs out, other compatible gifts take priority over duplicates. If nothing fits, the lid stays on for a later retry.
 
+## Fireplace and mantel
+
+![Fireplace and stockings with both plants, desktop tree, Santa, wall signs and presents](res/mantel.png)
+
+Choose **Christmas Fireplace** under Furniture. Use the trigger or Fire menu to toggle the flames. Hang stockings by the mantel like a poster and pick red or green per stocking. The fireplace and stockings are separate furniture items and never appear inside presents.
+
+**Desktop Christmas Tree** has the same Classic, Nordic and Alpine choices and eight light programs at 18% scale. **Santa Claus Doll** starts at 20 cm. Choose a height from 10 cm to 1 m in the object menu. **Christmas Flower** offers a red poinsettia and white edelweiss.
+
+Hang **Merry Christmas**, **Happy Holidays**, **Christmas Bells**, **Christmas Mistletoe** and **LED Christmas Comet** like a wreath. Toggle the comet's 34 LEDs with its trigger or menu.
+
 ## Wall decorations
 
-All four wall decorations are in **SPAWN → Furniture**. This version needs a recent RetroXR with SurfaceStick and the native VerletRope hand-grab API. No extra physics library ships in the mod.
+All wall decorations are in **SPAWN → Furniture**. This version needs a recent RetroXR with SurfaceStick and the native VerletRope hand-grab API. No extra physics library ships in the mod.
 
 ![Holly, Frost and Brass](res/wreaths.png)
 
@@ -39,13 +49,13 @@ To move one clip, take the strand right next to that bead. Release it in open sp
 
 ## Tree and floor props
 
-| Style | Triangles with LEDs | Bulbs | With rug and four gifts |
+| Style | Triangles with LEDs | Bulbs | With rug and five closed gifts |
 | --- | ---: | ---: | ---: |
-| Classic | 11,614 | 181 | 13,066 |
-| Nordic | 5,504 | 83 | 6,956 |
-| Alpine | 13,630 | 181 | 15,082 |
+| Classic | 11,614 | 181 | 13,646 |
+| Nordic | 5,504 | 83 | 7,536 |
+| Alpine | 13,630 | 181 | 15,662 |
 
-Two mesh surfaces per tree, one per rug or gift. Only the selected style is drawn. The bulbs share an unshaded vertex shader and cast no shadows. They do not illuminate nearby props. No per-frame script runs the LEDs. These geometry counts are independent of headset frame rate.
+Two mesh surfaces per tree, one for the rug and two per sealed gift. Only the selected style is drawn. The bulbs share an unshaded vertex shader and cast no shadows. They do not illuminate nearby props. No per-frame script runs the LEDs. These geometry counts are independent of headset frame rate.
 
 ## Build and test
 
@@ -59,7 +69,7 @@ python3 -I tests/licenses.py dist/xargon.christmas-0.3.1.zip
 bash tests/run.sh dist/xargon.christmas-0.3.1.zip
 ```
 
-The smoke test extracts the ZIP into a temporary project with minimal replacements for RetroMod, ModApi, XRToolsPickable, PickableHighlight, SurfaceStick and XrControllers. Standalone Godot warns about the missing native cable extension during this test. It checks scene loading, triangle budgets, independent controls, all three styles and eight patterns, and metadata restore. To test in RetroXR, mount the ZIP and check floor placement, picking, the options panel, slot reload and frame time on the target headset. The reference checkout was XargonWan/RetroXR at a774d2d45f9502367f3762eabb4433add55d0431.
+The smoke test extracts the ZIP into a temporary project with minimal replacements for RetroMod, ModApi, XRToolsPickable, PickableHighlight, SurfaceStick, XrControllers and the gift catalog and scene persistence APIs. Standalone Godot warns about the missing native cable extension during this test. It checks scene loading, triangle budgets, independent controls, all three styles and eight patterns, and metadata restore. To test in RetroXR, mount the ZIP and check floor placement, picking, the options panel, slot reload and frame time on the target headset. The reference checkout was XargonWan/RetroXR at a774d2d45f9502367f3762eabb4433add55d0431.
 
 The separate integration probe `tests/hanging.gd` needs the RetroXR project classes and compiled VerletRope. Run `godot --headless --fixed-fps 60 -s mods/xargon.christmas/tests/hanging.gd` from a test project containing those dependencies and the source mod. It tests pickup with CordGrab, attachment, sag, restoring points and clips, individual removal and releasing all. For a screenshot use the graphical renderer with `--resolution 1440x768` and append `-- preview`. The wreath comparison uses `tests/wreath_preview.gd` at 1560x600.
 
@@ -95,7 +105,7 @@ The workflow checks pull requests and pushes to main. On main it calculates vers
 
 Christmas Decorations, including its original models and gameplay scripts, is distributed under [GNU GPL version 3](LICENSE), without warranty. Keep the licence, credits and corresponding source with redistributed copies. The installable ZIP contains the full licence, [credits](CREDITS.json), readable scenes, scripts, shader and editable mesh generators. The Python generators are offline build tools. RetroXR never needs Python to run the mod.
 
-All 17 mesh resources can be rebuilt from the four files listed in CREDITS.json. Run `python3 -I tests/licenses.py dist/xargon.christmas-0.3.1.zip --rebuild` with NumPy and Godot 4.7.2 to compare the packaged geometry, colours and materials, ignoring random local material IDs. The retired Retro tree in version 0.1.0 adapted [christmas tree 2 by Vicente Betoret Ferrero](https://sketchfab.com/3d-models/christmas-tree-2-74c67414ce21482eb7a4f67297194717) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It was removed in 0.1.1. Preserve the original attribution and modification notice if redistributing the historical asset.
+All 33 mesh resources can be rebuilt from the four files listed in CREDITS.json. Run `python3 -I tests/licenses.py dist/xargon.christmas-0.3.1.zip --rebuild` with NumPy and Godot 4.7.2 to compare the packaged geometry, colours and materials, ignoring random local material IDs. The retired Retro tree in version 0.1.0 adapted [christmas tree 2 by Vicente Betoret Ferrero](https://sketchfab.com/3d-models/christmas-tree-2-74c67414ce21482eb7a4f67297194717) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It was removed in 0.1.1. Preserve the original attribution and modification notice if redistributing the historical asset.
 
 [RetroXR](https://github.com/XargonWan/RetroXR/tree/a774d2d45f9502367f3762eabb4433add55d0431) supplies the runtime interfaces. Its GPLv3 linking exception applies only to the named Meta components in the host. The packages contain no RetroXR engine code, native extension, Godot XR Tools library, Meta SDK, font files, video encoders or other external binaries.
 

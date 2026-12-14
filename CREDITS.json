@@ -5,7 +5,7 @@
   "license_file": "LICENSE",
   "notice": "You may redistribute and modify Christmas Decorations under the GNU General Public License version 3. It comes without warranty. See LICENSE for the complete terms.",
   "assets": {
-    "models": "Original procedural meshes. The three firs, lights, wreaths, LED garland, tinsel, rug and gifts use no imported third-party models, textures or audio.",
+    "models": "Original procedural meshes. The firs, lights, wreaths, LED garland, tinsel, rug, gifts, fireplace, stockings, Santa, flowers, comet, mistletoe, signs and bells use no imported third-party models, textures or audio.",
     "generators": ["tools/firs.py", "tools/build_models.py", "tools/hanging.py", "tools/bake.gd"],
     "preview": "Rendered from Christmas Decorations in Godot. No engine binary, font file or external art is bundled.",
     "rebuild": "From the extracted mod directory with Python 3, NumPy and Godot 4.7.2, run these commands in order.",

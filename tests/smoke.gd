@@ -8,7 +8,7 @@ func _init() -> void:
 func run() -> void:
 	var api := ModApi.new()
 	Entry.new().register(api)
-	assert(api.rows.size() == 12)
+	assert(api.rows.size() == 22)
 	var triangles := 0
 	for id: String in api.rows:
 		if id.ends_with(":lid"):
@@ -25,6 +25,34 @@ func run() -> void:
 			elif child is MultiMeshInstance3D:
 				triangles += child.multimesh.instance_count * child.multimesh.mesh.get_faces().size() / 3
 		var short := id.get_slice(":", 1)
+		if short == "desktop":
+			for style in 3:
+				obj.options_choose(4,style)
+				assert(obj.style == style and obj.get_node("Model").scale.y < .2)
+				assert(obj.get_node("Lights").scale == obj.get_node("Model").scale)
+		if short == "santa":
+			for index in 6:
+				obj.options_choose(floori(index/3.0),index%3)
+				assert(is_equal_approx(obj.get_node("Body").shape.size.y,obj.HEIGHTS[index]))
+				assert(obj.get_node("Body").shape == obj.get_node("PointerArea/Body").shape)
+			var doll = load(api.rows[id][0]).instantiate()
+			doll.set_meta("model_variant",obj.get_meta("model_variant"))
+			root.add_child(doll)
+			assert(doll.selected == 5)
+			doll.free()
+		if short in ["stocking","flower"]:
+			var first: Mesh = obj.get_node("Model").mesh
+			obj.options_choose(0,1)
+			assert(first != obj.get_node("Model").mesh)
+		if short in ["fireplace","comet"]:
+			assert(obj.options_choices()[0].selected == 1)
+			obj.action_pressed.emit(obj)
+			assert(obj.options_choices()[0].selected == 0)
+			var restored = load(api.rows[id][0]).instantiate()
+			restored.set_meta("model_variant",obj.get_meta("model_variant"))
+			root.add_child(restored)
+			assert(restored.options_choices()[0].selected == 0)
+			restored.free()
 		if short in Entry.GIFTS:
 			assert(obj.display_name() == Entry.GIFTS[short] and obj.display_name().contains("Present Box"))
 		if short == "rug":
@@ -44,7 +72,7 @@ func run() -> void:
 			obj.action_pressed.emit(obj)
 			assert(obj.lamps.get_shader_parameter("pattern") == -1)
 		obj.free()
-	assert(triangles <= 28000)
+	assert(triangles <= 49000)
 	var scene := load(Entry.SCENE % "tree") as PackedScene
 	var tree = scene.instantiate()
 	var other = scene.instantiate()
@@ -86,7 +114,7 @@ func run() -> void:
 			assert(restored.powered and restored.program == i and restored.style == style)
 			restored.free()
 	await presents()
-	print("PASS: 11 props, %d triangles by default, 3 styles, all 8 programs, independent power and restore" % triangles)
+	print("PASS: 21 props, %d triangles by default, 3 styles, all 8 programs, independent power and restore" % triangles)
 	quit()
 
 func presents() -> void:
