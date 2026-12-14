@@ -4,6 +4,7 @@ const Gifts := preload("res://mods/xargon.christmas/scripts/gift_catalog.gd")
 const EMPTY := "opened"
 const LID := "xargon.christmas:lid"
 const WALL := .006
+const BOTTOM := .024
 @export var wrap := "ruby"
 var size: Vector3
 const PULL := .045
@@ -126,7 +127,7 @@ func _detach() -> void:
 	Sparkle.play(self)
 
 func _space() -> Vector3:
-	return size - Vector3(.015,.014+size.y*.13,.015)
+	return size - Vector3(.015,BOTTOM+.008+size.y*.13,.015)
 
 func wrapped_key() -> String:
 	return "" if opened else str(get_meta("model_variant","")).trim_prefix("gift/").get_slice("/",0)
@@ -152,9 +153,9 @@ func _panel(span: Vector3, center: Vector3) -> void:
 func _hollow() -> void:
 	$Body.disabled = true
 	$PointerArea/Body.disabled = true
-	_panel(Vector3(size.x,WALL,size.z),Vector3.DOWN*(size.y-WALL)*.5)
-	var h := size.y*.92-WALL
-	var y := (h-size.y)*.5+WALL
+	_panel(Vector3(size.x,BOTTOM,size.z),Vector3.DOWN*(size.y-BOTTOM)*.5)
+	var h := size.y*.92-BOTTOM
+	var y := (h-size.y)*.5+BOTTOM
 	for side in [-.5,.5]:
 		_panel(Vector3(WALL,h,size.z),Vector3(side*(size.x-WALL),y,0))
 		_panel(Vector3(size.x-2*WALL,h,WALL),Vector3(0,y,side*(size.z-WALL)))
@@ -216,7 +217,7 @@ func _unpack() -> void:
 		if not gift.slots.is_empty() and (turn * Vector3.BACK).y < -.5:
 			turn = Basis(Vector3.RIGHT,PI)*turn
 		var local_box: AABB = Transform3D(turn,Vector3.ZERO) * box
-		var center := Vector3.UP*((local_box.size.y-size.y)*.5+WALL+.003)
+		var center := Vector3.UP*((local_box.size.y-size.y)*.5+BOTTOM+.003)
 		var pose := Transform3D(turn*scale_basis,center-local_box.get_center())
 		# Transfer the reservation before any opening callbacks run.
 		item.set_meta(Gifts.AWARDED,row.key)

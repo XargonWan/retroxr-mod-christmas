@@ -88,14 +88,15 @@ for name, x, y, h, paper, ribbon in [
 ]:
     t = .006
     # Match the five collision panels. The lid overlaps the rim.
-    box(x, y, t, -h/2, paper)
-    high = h*.92-t
-    z = (high-h)/2+t
+    bottom = .024  # Covers the 19.5 mm rug including its raised stars.
+    box(x, y, bottom, -h/2, paper)
+    high = h*.92-bottom
+    z = (high-h)/2+bottom
     for s in (-1, 1):
         block((s*(x-t)/2, 0, z), (t, y, high), paper)
         block((0, s*(y-t)/2, z), (x-2*t, t, high), paper)
-        block((s*(x+.001)/2, 0, z), (.002, .037, high), ribbon)
-        block((0, s*(y+.001)/2, z), (.037, .002, high), ribbon)
+        block((s*(x+.001)/2, 0, -h*.04), (.002, .037, h*.92), ribbon)
+        block((0, s*(y+.001)/2, -h*.04), (.037, .002, h*.92), ribbon)
     save(name)
     box(x+.009, y+.009, h*.13, -h*.065, paper)
     box(x+.012, .04, h*.13+.002, -h*.065, ribbon)

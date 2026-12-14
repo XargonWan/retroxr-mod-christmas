@@ -74,6 +74,7 @@ func run() -> void:
 		if short in ["stocking","mistletoe","bells"]:
 			assert(not obj.stick.enabled and obj.hook.y > 0)
 		if short in Entry.GIFTS:
+			check_bottom(obj)
 			var lid = load(Entry.SCENE % "lid").instantiate()
 			lid.set_meta("model_variant",short)
 			root.add_child(lid)
@@ -161,6 +162,27 @@ func run() -> void:
 	print("PASS: 21 props, %d triangles by default, 3 styles, all 8 programs, independent power and restore" % triangles)
 	quit()
 
+func check_bottom(box) -> void:
+	var rug = load(Entry.SCENE % "rug").instantiate()
+	var rug_top: float = rug.get_node("Model").mesh.get_aabb().end.y + rug.get_node("Body").shape.height*.5
+	rug.free()
+	var bottom: float = -box.size.y*.5
+	var inside: float = bottom + box.BOTTOM
+	assert(inside > bottom + rug_top + .003)
+	var corners := {}
+	for v in box.get_node("Model").mesh.get_faces():
+		if is_equal_approx(v.y,inside) and is_equal_approx(absf(v.x),box.size.x*.5) and is_equal_approx(absf(v.z),box.size.z*.5):
+			corners[Vector2(v.x,v.z)] = true
+	assert(corners.size() == 4)
+	box._hollow()
+	for body in [box,box.get_node("PointerArea")]:
+		var found := false
+		for panel in body.get_children():
+			if panel is CollisionShape3D and not panel.disabled and is_equal_approx(panel.shape.size.y,box.BOTTOM):
+				assert(is_equal_approx(panel.position.y + panel.shape.size.y*.5,inside))
+				found = true
+		assert(found)
+
 func presents() -> void:
 	var room := Node3D.new()
 	root.add_child(room)
@@ -243,6 +265,7 @@ func presents() -> void:
 	box.free()
 	box = scene.instantiate()
 	box.set_meta("model_variant",saved)
+	box.position = Vector3(10,1,0) # Keep the throw clear of other spawn fixtures.
 	room.add_child(box)
 	await process_frame
 	var lid = box.cover
@@ -266,7 +289,7 @@ func presents() -> void:
 	assert(not box.opened and lid.global_transform.is_equal_approx(box._seat()))
 	ScenePersistence.oversize = true
 	lid.grabbed.emit(lid,hand)
-	hand.position.y += .06
+	hand.global_position += box.global_basis.y*.06
 	box._physics_process(.01)
 	await process_frame
 	assert(not box.opened and lid.visible)
@@ -291,9 +314,10 @@ func presents() -> void:
 	assert(not box.is_in_group(gifts.WRAPPED))
 	assert(gifts.occupied(box).has(key))
 	assert(prize.slots == PackedStringArray(["test/psx"]))
-	assert(prize.global_basis.z.y > .99)
+	assert(prize.global_basis.z.dot(box.global_basis.y) > .99)
 	var inside: AABB = box.global_transform.affine_inverse()*prize.global_transform*box.bounds(prize,Transform3D.IDENTITY,prize)
 	assert(AABB(-box.size*.5,box.size).encloses(inside))
+	assert(inside.position.y >= -box.size.y*.5 + box.BOTTOM)
 	assert(lid.get_meta("model_variant") == "honey")
 	var empty = scene.instantiate()
 	empty.set_meta("model_variant",box.get_meta("model_variant"))

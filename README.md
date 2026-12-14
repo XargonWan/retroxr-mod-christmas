@@ -13,17 +13,11 @@ Place the latest `xargon.christmas-<version>.zip` from GitHub Releases in your R
 
 The LEDs on every tree and light string repeat green, sky blue, red and gold. Each bulb keeps its colour across all eight programs. **Steady** is the default. Combo rotates through the other seven patterns every eight seconds. Waves travels along the branches, Sequential fills four groups in turn, Slo-glo fades groups independently, Chase lights one group at a time, Slow fade dims the whole tree and Twinkle varies the bulbs individually. Some patterns flash. Choose Steady for constant light.
 
-## Opening presents
-
-Aim at the bow or lid of a present such as **Christmas Box (Medium Red)**. Grab the lid and lift about 4.5 cm away from the top of the box with your hand, VR beam or desktop pointer. Release early and it reseats. When the lid comes free, a short bell melody plays. Each shuffled set includes Jingle Bells, Silent Night, Deck the Halls, We Wish You a Merry Christmas and O Christmas Tree. Consecutive presents always play different tunes. Grab the sides to carry the whole present. Each lid keeps its box name followed by **Lid**, for example **Christmas Box (Medium Red) Lid**. The open box stays empty after you take out the gift, including across saves. Throwing a sealed present never opens it. Old unopened boxes get their first draw when loaded.
-
-Every sealed present reserves its gift. New and restored boxes check both the room and other sealed presents, including alternate formats of an album and discs of the same game. Opening a box transfers its reservation to the actual object. RetroXR creates the real object on opening, checks its bounds, then places it inside the hollow box. Library entries use your local games, music, videos and books. RetroXR supplies its native cases for disc games, music CDs and DVDs, with local artwork when available. The closed case must fit before its discs and any supported manual are seated. Install a RetroXR build with GameCase and RetroGameCase support. No game files are included. Small orange boxes favour disc games, tall green boxes favour tapes and books, wide blue boxes can fit a JAMMA board, and large purple boxes favour hardware. A compact TV uses 52% scale. Towers lie on their side. Cables and cabinets are excluded. When a category runs out, other compatible gifts take priority over duplicates. If nothing fits, the lid stays on for a later retry.
-
 ## Fireplace and mantel
 
 ![Fireplace and stockings with both plants, desktop tree, Santa, bells and presents](res/mantel.png)
 
-Choose **Christmas Fireplace** under Furniture. It spawns on the floor. Keep the grab control down for one second until the ring fills to move the 85 kg fireplace. Place items directly on the wooden mantel or use floor placement above the exposed ledge. The native Table component carries loose objects on the mantel when you move it. Use the trigger or Fire menu to toggle the flames. Clip stockings to the mantel and pick red or green per stocking. The fireplace and stockings are separate furniture items and never appear inside presents.
+Choose **Christmas Fireplace** under Furniture. It spawns on the floor. Keep the grab control down for one second until the ring fills to move the 85 kg fireplace. Place items directly on the wooden mantel or use floor placement above the exposed ledge. The native Table component carries loose objects on the mantel when you move it. Use the trigger or Fire menu to toggle the flames. Clip stockings to the mantel and pick red or green per stocking. The fireplace and stockings are separate furniture items.
 
 **Desktop Christmas Tree** has the same Classic, Nordic and Alpine choices and eight light programs at 18% scale. **Santa Claus Doll** is under **SPAWN → Objects** and starts at 20 cm. Choose a height from 10 cm to 1 m in the object menu. **Christmas Flower** offers a red poinsettia and white edelweiss.
 
@@ -49,13 +43,13 @@ To move one clip, take the strand right next to that bead. Release it in open sp
 
 ## Tree and floor props
 
-| Style | Triangles with LEDs | Bulbs | With rug and five closed gifts |
+| Style | Triangles with LEDs | Bulbs | With rug and five Christmas Boxes |
 | --- | ---: | ---: | ---: |
 | Classic | 11,614 | 181 | 13,646 |
 | Nordic | 5,504 | 83 | 7,536 |
 | Alpine | 13,630 | 181 | 15,662 |
 
-Two mesh surfaces per tree, one for the rug and two per sealed gift. Only the selected style is drawn. The bulbs share an unshaded vertex shader and cast no shadows. They do not illuminate nearby props. No per-frame script runs the LEDs. These geometry counts are independent of headset frame rate.
+Two mesh surfaces per tree, one for the rug and two per Christmas Box. Only the selected style is drawn. The bulbs share an unshaded vertex shader and cast no shadows. They do not illuminate nearby props. No per-frame script runs the LEDs. These geometry counts are independent of headset frame rate.
 
 ## Build and test
 
@@ -69,7 +63,7 @@ python3 -I tests/licenses.py dist/xargon.christmas-0.3.1.zip
 bash tests/run.sh dist/xargon.christmas-0.3.1.zip
 ```
 
-The smoke test extracts the ZIP into a temporary project with minimal replacements for RetroMod, ModApi, XRToolsPickable, PickableHighlight, SurfaceStick, XrControllers and the gift catalog and scene persistence APIs. Standalone Godot warns about the missing native cable extension during this test. It checks scene loading, triangle budgets, independent controls, all three styles and eight patterns, and metadata restore. To test in RetroXR, mount the ZIP and check floor placement, picking, the options panel, slot reload and frame time on the target headset. The reference checkout was XargonWan/RetroXR at a774d2d45f9502367f3762eabb4433add55d0431.
+The smoke test extracts the ZIP into a temporary project with minimal replacements for RetroMod, ModApi, XRToolsPickable, PickableHighlight, SurfaceStick, XrControllers and the catalog and scene persistence APIs. Standalone Godot warns about the missing native cable extension during this test. It checks scene loading, triangle budgets, independent controls, all three styles and eight patterns, and metadata restore. To test in RetroXR, mount the ZIP and check floor placement, picking, the options panel, slot reload and frame time on the target headset. The reference checkout was XargonWan/RetroXR at a774d2d45f9502367f3762eabb4433add55d0431.
 
 The separate integration probe `tests/hanging.gd` needs the RetroXR project classes and compiled VerletRope. Run `godot --headless --fixed-fps 60 -s mods/xargon.christmas/tests/hanging.gd` from a test project containing those dependencies and the source mod. It tests pickup with CordGrab, attachment, sag, restoring points and clips, individual removal and releasing all. For a screenshot use the graphical renderer with `--resolution 1440x768` and append `-- preview`. The wreath comparison uses `tests/wreath_preview.gd` at 1560x600.
 
