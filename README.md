@@ -7,11 +7,17 @@
 Place `xargon.christmas-0.3.1.zip` in your RetroXR data folder under `mods/` (usually `~/retroxr/mods/` on desktop). Remove earlier copies of the ZIP first. Enable Christmas Decorations in MODS and restart RetroXR.
 
 1. Open SPAWN → Furniture. Place **Red Christmas Rug** first and **Christmas Tree** in the centre. Both use the floor placement preview.
-2. Under SPAWN → Furniture choose any number of Christmas Present Boxes. Red, Green (tall), Blue (wide) and Orange (small) have different sizes and ribbons.
+2. Under SPAWN → Furniture choose any number of Christmas Present Boxes. Red (medium), Green (tall), Blue (wide), Purple (large) and Orange (small) have different sizes and ribbons.
 3. Open the tree's object menu. New trees start with **Classic**. Select **Classic**, **Nordic** or **Alpine** and a lighting pattern. Switching styles keeps the pattern. Each tree remembers its own settings through the room's model variant field.
 4. Choose **Off** or **On** in the menu. While holding the tree, press the trigger or use Shift + left click on desktop to toggle power. The tree also accepts a remote power command.
 
 The LEDs on every tree and light string repeat green, sky blue, red and gold. Each bulb keeps its colour across all eight programs. **Steady** is the default. Combo rotates through the other seven patterns every eight seconds. Waves travels along the branches, Sequential fills four groups in turn, Slo-glo fades groups independently, Chase lights one group at a time, Slow fade dims the whole tree and Twinkle varies the bulbs individually. Some patterns flash. Choose Steady for constant light.
+
+## Opening presents
+
+Hold a present and press the trigger (Shift + left click on desktop), or choose **Remove lid** in its object menu. The lid becomes a separate pickable object. The open box stays empty after you take out the gift, including across saves. Throwing a sealed present never opens it. Old unopened boxes get their first draw when loaded.
+
+The room saves a reservation while the paper is closed. RetroXR creates the real object on opening, checks its bounds, then places it inside the hollow box. Library entries use your local games, music, videos and books. No game files are included. Small orange boxes favour disc games, tall green boxes favour tapes and books, wide blue boxes can fit a JAMMA board, and large purple boxes favour hardware. A compact TV uses 52% scale. Towers lie on their side. Cables and cabinets are excluded. When a category runs out, other compatible gifts take priority over duplicates. If nothing fits, the lid stays on for a later retry.
 
 ## Wall decorations
 

@@ -1,7 +1,9 @@
 extends SceneTree
 
 func _init() -> void:
-	var ids := ["rug", "ruby", "mint", "blue", "honey"]
+	var ids := ["rug", "ruby", "mint", "blue", "honey", "plum"]
+	for gift in ["ruby", "mint", "blue", "honey", "plum"]:
+		ids.append(gift + "_lid")
 	var firs := OS.get_cmdline_user_args().has("firs")
 	var hanging := OS.get_cmdline_user_args().has("hanging")
 	if hanging:

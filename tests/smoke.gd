@@ -8,9 +8,12 @@ func _init() -> void:
 func run() -> void:
 	var api := ModApi.new()
 	Entry.new().register(api)
-	assert(api.rows.size() == 10)
+	assert(api.rows.size() == 12)
 	var triangles := 0
 	for id: String in api.rows:
+		if id.ends_with(":lid"):
+			assert(api.rows[id][1].is_empty())
+			continue
 		assert(api.rows[id][1].get("tab") == "furniture", id)
 		var obj = load(api.rows[id][0]).instantiate()
 		root.add_child(obj)
@@ -41,7 +44,7 @@ func run() -> void:
 			obj.action_pressed.emit(obj)
 			assert(obj.lamps.get_shader_parameter("pattern") == -1)
 		obj.free()
-	assert(triangles <= 26500)
+	assert(triangles <= 28000)
 	var scene := load(Entry.SCENE % "tree") as PackedScene
 	var tree = scene.instantiate()
 	var other = scene.instantiate()
@@ -82,5 +85,74 @@ func run() -> void:
 			restored.remote_activate("power")
 			assert(restored.powered and restored.program == i and restored.style == style)
 			restored.free()
-	print("PASS: 10 props, %d triangles by default, 3 styles, all 8 programs, independent power and restore" % triangles)
+	await presents()
+	print("PASS: 11 props, %d triangles by default, 3 styles, all 8 programs, independent power and restore" % triangles)
 	quit()
+
+func presents() -> void:
+	var room := Node3D.new()
+	root.add_child(room)
+	current_scene = room
+	var scene := load(Entry.SCENE % "honey") as PackedScene
+	var box = scene.instantiate()
+	box.freeze = true
+	room.add_child(box)
+	box._reserve()
+	var key: String = box.wrapped_key()
+	assert(key == "test/psx".sha256_text())
+	var other = scene.instantiate()
+	room.add_child(other)
+	other._reserve()
+	assert(other.wrapped_key() != key)
+	other.free()
+	var gifts = box.Gifts
+	var used := {}
+	for row in gifts.catalog():
+		used[row.key] = true
+		assert(not row.data.type.contains("cable"))
+		assert(not str(row.data).contains("cabinet"))
+		if row.data.type == "tv":
+			assert(row.data.scale_factor <= .52)
+	assert(gifts.choices("honey",box._space(),used,"")[0].key == key)
+	var large = load(Entry.SCENE % "plum").instantiate()
+	room.add_child(large)
+	var tower := Vector3(.192,.42,.46)
+	var turn: Basis = gifts.orientation(tower,large._space())
+	assert(is_equal_approx((Transform3D(turn,Vector3.ZERO) * AABB(Vector3.ZERO,tower)).size.y,.192))
+	assert(gifts.orientation(tower,box._space()) == null)
+	assert(gifts.orientation(Vector3(.2,.3,.035),Vector3(.352,.105,.242)) != null)
+	large.free()
+	var saved: String = box.get_meta("model_variant")
+	box.free()
+	box = scene.instantiate()
+	box.set_meta("model_variant",saved)
+	room.add_child(box)
+	box.linear_velocity = Vector3(2,1,-1)
+	await physics_frame
+	assert(not box.opened and box.cover.visible and box.wrapped_key() == key)
+	box.freeze = true
+	box.linear_velocity = Vector3.ZERO
+	ScenePersistence.oversize = true
+	box.options_choose(0,0)
+	await process_frame
+	assert(not box.opened and box.cover.visible)
+	ScenePersistence.oversize = false
+	ScenePersistence.seen.clear()
+	box.action_pressed.emit(box)
+	box.options_choose(0,0)
+	await process_frame
+	assert(box.opened and not box.cover.visible and box.get_node("Body").disabled)
+	assert(ScenePersistence.seen.size() == 1 and ScenePersistence.seen[0].type == "disc")
+	assert(room.get_child_count() == 3)
+	var prize := room.get_child(1) as Node3D
+	var inside: AABB = box.global_transform.affine_inverse()*prize.global_transform*box.bounds(prize,Transform3D.IDENTITY,prize)
+	assert(AABB(-box.size*.5,box.size).encloses(inside))
+	assert(room.get_child(2).get_meta("model_variant") == "honey")
+	var empty = scene.instantiate()
+	empty.set_meta("model_variant",box.get_meta("model_variant"))
+	room.add_child(empty)
+	empty.action_pressed.emit(empty)
+	await process_frame
+	assert(empty.opened and empty.wrapped_key().is_empty() and ScenePersistence.seen.size() == 1)
+	room.free()
+	print("PASS gift reservations, fallback, fit, explicit removal, legacy boxes and persistence")

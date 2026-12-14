@@ -40,10 +40,11 @@ cat > mod_api.gd <<'GD'
 class_name ModApi
 extends RefCounted
 var rows := {}
-func register_object(id: String, path: String, menu: Dictionary) -> bool:
+func register_object(id: String, path: String, menu: Dictionary = {}) -> bool:
 	rows[id] = [path, menu]
 	return true
 GD
+source "$OLDPWD/tests/gifts.sh"
 godot --headless --editor --quit >scan.log 2>&1
 timeout 30 godot --headless -s smoke.gd >test.log 2>&1 || { cat test.log; exit 1; }
 cat test.log

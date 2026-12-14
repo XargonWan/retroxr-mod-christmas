@@ -2,12 +2,14 @@ extends RetroMod
 
 const SCENE := "res://mods/xargon.christmas/scenes/%s.tscn"
 const FLOOR := {"tree": "Christmas Tree", "rug": "Red Christmas Rug"}
-const GIFTS := {"ruby": "Red Christmas Present Box", "mint": "Green Christmas Present Box (tall)",
-	"blue": "Blue Christmas Present Box (wide)", "honey": "Orange Christmas Present Box (small)"}
+const GIFTS := {"ruby": "Red Christmas Present Box (medium)", "mint": "Green Christmas Present Box (tall)",
+	"blue": "Blue Christmas Present Box (wide)", "honey": "Orange Christmas Present Box (small)",
+	"plum": "Purple Christmas Present Box (large)"}
 const HANGING := {"wreath": "Christmas Wreath", "tinsel": "Christmas Tinsel", "string": "Christmas String Lights",
 	"garland": "Christmas LED Garland"}
 
 func register(api: ModApi) -> void:
+	api.register_object("xargon.christmas:lid", SCENE % "lid")
 	for id: String in FLOOR:
 		api.register_object("xargon.christmas:" + id, SCENE % id,
 			{"label": FLOOR[id], "tab": "furniture"})

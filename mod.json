@@ -3,7 +3,7 @@
   "name": "Christmas Decorations",
   "version": "0.3.1",
   "author": "Xargon",
-  "description": "Three Christmas trees and wreaths, a rug, four gifts, gold tinsel, a fir garland with LEDs and multicolour string lights. Hang the cords in multiple places. Choose from eight LED patterns on the tree, garland and string.",
+  "description": "Three Christmas trees and wreaths, a rug, five surprise presents, gold tinsel, a fir garland with LEDs and multicolour string lights. Hang the cords in multiple places. Choose from eight LED patterns on the tree, garland and string.",
   "api_version": 1,
   "entry": "res://mods/xargon.christmas/mod_main.gd",
   "priority": 0,
