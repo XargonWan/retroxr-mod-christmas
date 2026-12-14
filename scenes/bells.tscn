@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://mods/xargon.christmas/scripts/festive.gd" id="1"]
+[ext_resource type="Script" path="res://mods/xargon.christmas/scripts/bells.gd" id="1"]
 [ext_resource type="Script" path="res://Scripts/Objects/highlights/pickable_highlight.gd" id="2"]
 [ext_resource type="ArrayMesh" path="res://mods/xargon.christmas/models/bells.tres" id="3"]
 

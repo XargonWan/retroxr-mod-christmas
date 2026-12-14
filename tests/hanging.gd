@@ -18,9 +18,17 @@ func mount(id: String, position: Vector3, yaw := 0.0) -> Node3D:
 	obj.freeze = true
 	current_scene.add_child(obj)
 	await ticks(3)
+	if id in ["merry","holidays","wreath"]:
+		assert(obj.stick is SurfaceStick and obj._previewing and obj.get_node("Model").top_level)
+	if id == "bells":
+		assert(obj.marker.top_level and obj.marker.global_position.z < .03)
 	obj.freeze = false
 	await ticks(4)
 	assert(obj.stick.is_stuck())
+	if id in ["merry","holidays","wreath"]:
+		assert(not obj._previewing and not obj.get_node("Model").top_level)
+	if id == "bells":
+		assert(not obj.marker.top_level and obj.marker.position == obj.HOOK)
 	return obj
 
 func place(obj: Node3D, index: int, point: Vector3) -> void:
@@ -56,6 +64,22 @@ func run() -> void:
 		var decor = await mount(id,Vector3(0,1.4,.15))
 		assert(decor.get_meta("model_variant").ends_with("|wall"))
 		decor.free()
+	# A side-on grip misses both faces. A poster must fall, but the bell
+	# hook must still find the wall with the same probe as a strand clip.
+	var sideways = load(SCENE % "merry").instantiate()
+	sideways.position = Vector3(0,1.4,.15)
+	sideways.rotation.y = PI/2
+	sideways.freeze = true
+	room.add_child(sideways)
+	await ticks(3)
+	sideways.freeze = false
+	await ticks(4)
+	assert(not sideways.stick.is_stuck())
+	sideways.free()
+	var bells = await mount("bells",Vector3(0,1.4,.15),PI/2)
+	bells.picked_up.emit(bells)
+	assert(not bells.stick.is_stuck() and bells.marker == null)
+	bells.free()
 	var ids := ["tinsel", "string", "garland"]
 	if OS.get_cmdline_user_args().has("preview"):
 		ids = ["garland"] if OS.get_cmdline_user_args().has("garland") else ["tinsel", "string"]

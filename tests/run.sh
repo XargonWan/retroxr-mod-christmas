@@ -23,10 +23,19 @@ func _exit_tree() -> void: pass
 @export var ray_floor_preview_default := false
 func _ready() -> void: pass
 GD
+cat > table.gd <<'GD'
+class_name Table
+extends XRToolsPickable
+GD
+cat > hold_to_grab.gd <<'GD'
+class_name HoldToGrab
+const DEFAULT_SECONDS := 1.0
+GD
 cat > surface_stick.gd <<'GD'
 class_name SurfaceStick
 extends Node
 signal stuck_changed(target: Node3D)
+var enabled := true
 static func attach(body: RigidBody3D, _ray: RayCast3D) -> Node:
 	var stick := SurfaceStick.new()
 	body.add_child(stick)

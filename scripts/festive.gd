@@ -19,7 +19,7 @@ func _load_settings(state: PackedStringArray) -> void:
 		letters.position = Vector3(0,.01,.042)
 		letters.font_size = 78
 		letters.pixel_size = .00105
-		add_child(letters)
+		$Model.add_child(letters)
 	elif kind == "comet":
 		glow = StandardMaterial3D.new()
 		glow.albedo_color = Color("fff3bc")

@@ -1,8 +1,14 @@
-extends XRToolsPickable
+extends Table
 
 var flames := MeshInstance3D.new()
 
 var display_name := "Christmas Fireplace"
+
+func grab_hold_seconds() -> float:
+	return HoldToGrab.DEFAULT_SECONDS
+
+func spawns_on_floor() -> bool:
+	return true
 
 func _ready() -> void:
 	super()

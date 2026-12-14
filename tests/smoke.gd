@@ -59,7 +59,20 @@ func run() -> void:
 			root.add_child(restored)
 			assert(restored.options_choices()[0].selected == 0)
 			restored.free()
+		if short == "fireplace":
+			assert(obj is Table and obj.grab_hold_seconds() > 0 and obj.spawns_on_floor())
+			assert(obj.ray_floor_preview_default and obj.mass >= 50)
+			var top = obj.get_node("CollisionShape3D")
+			assert(is_equal_approx(top.position.y + top.shape.size.y*.5,.946))
+		if short in ["merry","holidays","wreath"]:
+			assert(obj.poster_mount and obj.get_node("SurfaceRay").target_position == Vector3(0,0,-.12))
 		if short in Entry.GIFTS:
+			var lid = load(Entry.SCENE % "lid").instantiate()
+			lid.set_meta("model_variant",short)
+			root.add_child(lid)
+			assert(lid.get("display_name") == Entry.GIFTS[short] + " Lid")
+			assert(str(lid.name) == lid.display_name)
+			lid.free()
 			assert(obj.get("display_name") == Entry.GIFTS[short] and obj.get("display_name").ends_with("Christmas Box"))
 		if short == "rug":
 			assert(obj.get("display_name") == Entry.FLOOR[short])

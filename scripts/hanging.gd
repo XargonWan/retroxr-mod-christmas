@@ -17,6 +17,8 @@ const DIRECTIONS := [
 	Vector3(1, 1, 0), Vector3(1, 1, 1)]
 ## World (1) for the room shell, pickable (3) for the objects standing in it.
 const SURFACES := (1 << 0) | (1 << 2)
+@export var poster_mount := false
+var _previewing := false
 var _was_held := false
 var stick: Node
 var restoring := false
@@ -25,6 +27,8 @@ func _ready() -> void:
 	super()
 	stick = SurfaceStick.attach(self, $SurfaceRay)
 	stick.stuck_changed.connect(_on_stuck)
+	if poster_mount:
+		ray_grabbed.connect(_ray_pickup)
 	picked_up.connect(_on_pickup)
 	var state := str(get_meta(&"model_variant", "")).split("|")
 	_load_settings(state)
@@ -33,11 +37,17 @@ func _ready() -> void:
 		_restore_wall.call_deferred()
 
 func _restore_wall() -> void:
+	if poster_mount:
+		# The room has restored the saved pose by now, including beam rotation.
+		var angle: float = stick.held_roll(global_basis.z.normalized())
+		if is_finite(angle):
+			stick.roll = angle
 	stick.try_stick()
 	restoring = false
 	_save_settings()
 
 func _on_stuck(_host: Node3D) -> void:
+	_end_preview()
 	if not restoring:
 		_save_settings()
 
@@ -46,6 +56,8 @@ func _on_pickup(_body: Node3D) -> void:
 	stick.peel(true)
 
 func _physics_process(_delta: float) -> void:
+	if poster_mount:
+		return # Only the native poster solver decides where these land.
 	# SurfaceStick checks the two faces on release. When both miss, give it
 	# a nearby surface before its deferred release runs, even with a tilted grip.
 	if _was_held and not freeze and stick.enabled and stick.predict().is_empty():
@@ -101,7 +113,35 @@ func _cast(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> Dict
 	query.exclude = [get_rid()]
 	return space.intersect_ray(query)
 
-func _process(_delta: float) -> void:
+func _ray_pickup(_obj: Node, by: Node3D) -> void:
+	stick.peel(true)
+	stick.aim_direction = -by.global_basis.z
+
+func _end_preview() -> void:
+	if _previewing:
+		_previewing = false
+		$Model.top_level = false
+		$Model.transform = Transform3D.IDENTITY
+
+# Follow Poster._update_preview. Only the visual follows the predicted
+# landing, leaving the held body under the hand or pointer.
+func _process(delta: float) -> void:
+	_update_aim()
+	if not poster_mount:
+		return
+	var hit: Dictionary = stick.predict() if freeze and not stick.is_stuck() else {}
+	if hit.is_empty():
+		_end_preview()
+		return
+	var pose: Transform3D = stick.pose_for(hit)
+	if not _previewing:
+		_previewing = true
+		$Model.top_level = true
+		$Model.global_transform = global_transform
+	var current: Transform3D = $Model.global_transform
+	$Model.global_transform = current.interpolate_with(pose,clampf(delta*14.0,0,1))
+
+func _update_aim() -> void:
 	if not freeze or not get_viewport().use_xr:
 		return
 	for ctrl in XrControllers.all(get_tree()):
@@ -120,3 +160,21 @@ func _load_settings(_state: PackedStringArray) -> void:
 
 func _save_settings() -> void:
 	pass
+
+func _clip_marker(radius: float, preview: bool) -> MeshInstance3D:
+	var bead := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = radius
+	sphere.height = sphere.radius*2
+	sphere.radial_segments = 8
+	sphere.rings = 4
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color("60ffbb") if preview else Color("eeb956")
+	sphere.material = mat
+	bead.mesh = sphere
+	bead.add_to_group("outline_exclude")
+	bead.top_level = true
+	bead.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(bead)
+	return bead

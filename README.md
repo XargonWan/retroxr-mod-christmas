@@ -15,7 +15,7 @@ The LEDs on every tree and light string repeat green, sky blue, red and gold. Ea
 
 ## Opening presents
 
-Aim at the bow or lid of a present such as **Red Medium Christmas Box**. Grab the lid and lift about 4.5 cm away from the top of the box with your hand, VR beam or desktop pointer. Release early and it reseats. A short chime plays when the lid comes free in your hand. Grab the sides to carry the whole present. The open box stays empty after you take out the gift, including across saves. Throwing a sealed present never opens it. Old unopened boxes get their first draw when loaded.
+Aim at the bow or lid of a present such as **Red Medium Christmas Box**. Grab the lid and lift about 4.5 cm away from the top of the box with your hand, VR beam or desktop pointer. Release early and it reseats. A short chime plays when the lid comes free in your hand. Grab the sides to carry the whole present. Each lid keeps its box name followed by **Lid**, for example **Red Medium Christmas Box Lid**. The open box stays empty after you take out the gift, including across saves. Throwing a sealed present never opens it. Old unopened boxes get their first draw when loaded.
 
 The room saves a reservation while the paper is closed. RetroXR creates the real object on opening, checks its bounds, then places it inside the hollow box. Library entries use your local games, music, videos and books. RetroXR supplies its native cases for disc games, music CDs and DVDs, with local artwork when available. The closed case must fit before its discs and any supported manual are seated. Install a RetroXR build with GameCase and RetroGameCase support. No game files are included. Small orange boxes favour disc games, tall green boxes favour tapes and books, wide blue boxes can fit a JAMMA board, and large purple boxes favour hardware. A compact TV uses 52% scale. Towers lie on their side. Cables and cabinets are excluded. When a category runs out, other compatible gifts take priority over duplicates. If nothing fits, the lid stays on for a later retry.
 
@@ -23,11 +23,11 @@ The room saves a reservation while the paper is closed. RetroXR creates the real
 
 ![Fireplace and stockings with both plants, desktop tree, Santa, bells and presents](res/mantel.png)
 
-Choose **Christmas Fireplace** under Furniture. Use the trigger or Fire menu to toggle the flames. Hang stockings by the mantel like a poster and pick red or green per stocking. The fireplace and stockings are separate furniture items and never appear inside presents.
+Choose **Christmas Fireplace** under Furniture. It spawns on the floor. Keep the grab control down for one second until the ring fills to move the 85 kg fireplace. Place items directly on the wooden mantel or use floor placement above the exposed ledge. The native Table component carries loose objects on the mantel when you move it. Use the trigger or Fire menu to toggle the flames. Hang stockings by the mantel like a poster and pick red or green per stocking. The fireplace and stockings are separate furniture items and never appear inside presents.
 
 **Desktop Christmas Tree** has the same Classic, Nordic and Alpine choices and eight light programs at 18% scale. **Santa Claus Doll** starts at 20 cm. Choose a height from 10 cm to 1 m in the object menu. **Christmas Flower** offers a red poinsettia and white edelweiss.
 
-Hang **Merry Christmas**, **Happy Holidays**, **Christmas Bells**, **Christmas Mistletoe** and **LED Christmas Comet** like a wreath. Toggle the comet's 34 LEDs with its trigger or menu.
+The round wreath and both signs (**Merry Christmas** and **Happy Holidays**) use the poster's SurfaceStick component. Aim the beam or bring either face close to a surface and release when the model previews its landing. **Christmas Bells** use a strand clip at the top of the bow. Release near a wall, ceiling or object when the green bead appears. Grab again to unclip. **Christmas Mistletoe** and **LED Christmas Comet** also hang on surfaces. Toggle the comet's 34 LEDs with its trigger or menu.
 
 ## Wall decorations
 

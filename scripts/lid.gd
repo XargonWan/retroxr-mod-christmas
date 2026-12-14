@@ -8,6 +8,7 @@ func _ready() -> void:
 	if color not in Entry.GIFTS:
 		color = "ruby"
 	display_name = Entry.GIFTS[color] + " Lid"
+	name = display_name
 	$Model.mesh = load("res://mods/xargon.christmas/models/%s_lid.tres" % color)
 	var bounds: AABB = $Model.mesh.get_aabb()
 	var shape := BoxShape3D.new()

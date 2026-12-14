@@ -4,8 +4,14 @@
 [ext_resource type="Script" path="res://Scripts/Objects/highlights/pickable_highlight.gd" id="2"]
 [ext_resource type="ArrayMesh" path="res://mods/xargon.christmas/models/fireplace.tres" id="3"]
 
+[sub_resource type="PhysicsMaterial" id="Stone"]
+friction = 1.0
+
+[sub_resource type="BoxShape3D" id="Mantel"]
+size = Vector3(1.26, 0.1, 0.35)
+
 [sub_resource type="BoxShape3D" id="Body"]
-size = Vector3(1.26, 0.946, 0.35)
+size = Vector3(1.09, 0.846, 0.35)
 
 [sub_resource type="BoxShape3D" id="Chimney"]
 size = Vector3(0.83, 1.263, 0.157)
@@ -16,7 +22,11 @@ size = Vector3(1.14, 0.095, 0.118)
 [node name="Christmas Fireplace" type="RigidBody3D" groups=["spawned"]]
 collision_layer = 4
 collision_mask = 196613
-mass = 32.0
+mass = 85.0
+linear_damp = 5.0
+angular_damp = 8.0
+freeze_mode = 1
+physics_material_override = SubResource("Stone")
 continuous_cd = true
 script = ExtResource("1")
 ray_floor_preview_default = true
@@ -32,11 +42,11 @@ collision_layer = 1048576
 collision_mask = 0
 
 [node name="Body" type="CollisionShape3D" parent="."]
-position = Vector3(0, 0.473, -0.059)
+position = Vector3(0, 0.423, -0.059)
 shape = SubResource("Body")
 
 [node name="Body" type="CollisionShape3D" parent="PointerArea"]
-position = Vector3(0, 0.473, -0.059)
+position = Vector3(0, 0.423, -0.059)
 shape = SubResource("Body")
 
 [node name="Chimney" type="CollisionShape3D" parent="."]
@@ -54,3 +64,11 @@ shape = SubResource("Base")
 [node name="Base" type="CollisionShape3D" parent="PointerArea"]
 position = Vector3(0, 0.0475, 0.175)
 shape = SubResource("Base")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.896, -0.059)
+shape = SubResource("Mantel")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PointerArea"]
+position = Vector3(0, 0.896, -0.059)
+shape = SubResource("Mantel")

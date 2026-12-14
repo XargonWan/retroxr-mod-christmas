@@ -212,21 +212,8 @@ func options_choose(row: int, item: int) -> void:
 
 func _mark(i: int, at: Vector3, preview: bool) -> void:
 	if not marks.has(i):
-		var bead := MeshInstance3D.new()
-		var sphere := SphereMesh.new()
-		sphere.radius = (.046 if preview else .028) if foliage else (.021 if leds else .039)
-		sphere.height = sphere.radius*2
-		sphere.radial_segments = 8
-		sphere.rings = 4
-		var mat := StandardMaterial3D.new()
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.albedo_color = Color("60ffbb") if preview else Color("eeb956")
-		sphere.material = mat
-		bead.mesh = sphere
-		bead.add_to_group("outline_exclude")
-		bead.top_level = true
-		bead.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(bead)
+		var radius := (.046 if preview else .028) if foliage else (.021 if leds else .039)
+		var bead := _clip_marker(radius,preview)
 		marks[i] = bead
 	marks[i].global_position = at
 
