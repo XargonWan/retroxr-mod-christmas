@@ -18,17 +18,17 @@ func mount(id: String, position: Vector3, yaw := 0.0) -> Node3D:
 	obj.freeze = true
 	current_scene.add_child(obj)
 	await ticks(3)
-	if id in ["merry","holidays","wreath"]:
+	if id in ["merry","holidays","wreath","comet"]:
 		assert(obj.stick is SurfaceStick and obj._previewing and obj.get_node("Model").top_level)
-	if id == "bells":
+	if id in ["bells","mistletoe","stocking"]:
 		assert(obj.marker.top_level and obj.marker.global_position.z < .03)
 	obj.freeze = false
 	await ticks(4)
 	assert(obj.stick.is_stuck())
-	if id in ["merry","holidays","wreath"]:
+	if id in ["merry","holidays","wreath","comet"]:
 		assert(not obj._previewing and not obj.get_node("Model").top_level)
-	if id == "bells":
-		assert(not obj.marker.top_level and obj.marker.position == obj.HOOK)
+	if id in ["bells","mistletoe","stocking"]:
+		assert(not obj.marker.top_level and obj.marker.position == obj.hook)
 	return obj
 
 func place(obj: Node3D, index: int, point: Vector3) -> void:
@@ -76,10 +76,17 @@ func run() -> void:
 	await ticks(4)
 	assert(not sideways.stick.is_stuck())
 	sideways.free()
-	var bells = await mount("bells",Vector3(0,1.4,.15),PI/2)
-	bells.picked_up.emit(bells)
-	assert(not bells.stick.is_stuck() and bells.marker == null)
-	bells.free()
+	for id in ["bells","mistletoe","stocking"]:
+		var clipped = await mount(id,Vector3(0,1.4,.15),PI/2)
+		clipped.picked_up.emit(clipped)
+		assert(not clipped.stick.is_stuck() and clipped.marker == null)
+		clipped.free()
+	for id in ["wreath","merry","holidays","comet"]:
+		var poster = await mount(id,Vector3(0,1.4,-.018))
+		assert(poster.get_parent() == wall and absf(poster.global_position.z-.002) < .001)
+		poster.picked_up.emit(poster)
+		assert(not poster.stick.is_stuck() and poster.get_parent() == room)
+		poster.free()
 	var ids := ["tinsel", "string", "garland"]
 	if OS.get_cmdline_user_args().has("preview"):
 		ids = ["garland"] if OS.get_cmdline_user_args().has("garland") else ["tinsel", "string"]

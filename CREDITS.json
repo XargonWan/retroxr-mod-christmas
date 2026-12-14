@@ -7,14 +7,24 @@
   "assets": {
     "audio": {
       "source": "https://github.com/XargonWan/retroxr-mod-christmas/blob/main/tools/bake_chimes.py",
-      "notice": "Original synthesized bell recordings and arrangements for this mod under GPL-3.0-only. No external samples or lyrics.",
+      "notice": "Short arrangements of public-domain melodies rendered with FluidSynth 2.4.4 using the Glockenspiel and Sleigh Bells of TimGM6mb.sf2. The SoundFont is not bundled.",
       "public_domain_melodies": [
         "Jingle Bells (The One Horse Open Sleigh), James Lord Pierpont, 1857",
         "Silent Night (Stille Nacht), Franz Xaver Gruber, 1818",
         "Deck the Halls (Nos Galan), traditional Welsh melody",
         "We Wish You a Merry Christmas, traditional English melody",
         "O Christmas Tree (O Tannenbaum), traditional German melody"
-      ]
+      ],
+      "soundfont": "TimGM6mb.sf2, copyright 2004 Tim Brechbill and 2010 David Bolton, GPL-2.0-only per Debian timgm6mb-soundfont 1.3-5.",
+      "soundfont_source": "https://packages.debian.org/trixie/timgm6mb-soundfont",
+      "soundfont_sha256": "c5378b62028c920cb11e4803327983fee2f2cdff5dc89c708e39da417e51c854",
+      "pcm_sha256": {
+        "jingle_bells": "89fbd75af1e2681c12fbdb1777234be3c7712e1492230781df9c5f4d484c1504",
+        "silent_night": "7c9bfec650b8722e0ca3abe0d07d8a066ea5127257988f991714c92c8463874e",
+        "deck_the_halls": "d9fede31e0c9451da640252ac522ab4ca1bce9bae6c0a210d8382e3447cb29b6",
+        "we_wish_you": "593189e3fdcc0f9901f6abf408a3bd0f1a844b9ed267681ef810621b0593a124",
+        "o_christmas_tree": "a35f570de6ca2a3bb16fbf6da8e6f45b5fb696cc15bd7ee205c019e8c4734eab"
+      }
     },
     "models": "Original procedural meshes except for the following CC BY 4.0 adaptations. Retain the author, source, changes and licence for each adaptation.",
     "generators": [

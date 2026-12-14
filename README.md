@@ -7,7 +7,7 @@
 Place the latest `xargon.christmas-<version>.zip` from GitHub Releases in your RetroXR data folder under `mods/` (usually `~/retroxr/mods/` on desktop). Remove earlier copies of the ZIP first. Enable Christmas Decorations in MODS and restart RetroXR.
 
 1. Open SPAWN → Furniture. Place **Red Christmas Rug** first and **Christmas Tree** in the centre. Both use the floor placement preview.
-2. Under SPAWN → Furniture choose any number of Christmas Boxes. Red (medium), Green (tall), Blue (wide), Purple (large) and Orange (small) have different sizes and ribbons.
+2. Under SPAWN → Objects choose any number of Christmas Boxes. Red (medium), Green (tall), Blue (wide), Purple (large) and Orange (small) have different sizes and ribbons.
 3. Open the tree's object menu. New trees start with **Classic**. Select **Classic**, **Nordic** or **Alpine** and a lighting pattern. Switching styles keeps the pattern. Each tree remembers its own settings through the room's model variant field.
 4. Choose **Off** or **On** in the menu. While holding the tree, press the trigger or use Shift + left click on desktop to toggle power. The tree also accepts a remote power command.
 
@@ -15,7 +15,7 @@ The LEDs on every tree and light string repeat green, sky blue, red and gold. Ea
 
 ## Opening presents
 
-Aim at the bow or lid of a present such as **Red Medium Christmas Box**. Grab the lid and lift about 4.5 cm away from the top of the box with your hand, VR beam or desktop pointer. Release early and it reseats. When the lid comes free, a short bell melody plays. Each shuffled set includes Jingle Bells, Silent Night, Deck the Halls, We Wish You a Merry Christmas and O Christmas Tree. Consecutive presents always play different tunes. Grab the sides to carry the whole present. Each lid keeps its box name followed by **Lid**, for example **Red Medium Christmas Box Lid**. The open box stays empty after you take out the gift, including across saves. Throwing a sealed present never opens it. Old unopened boxes get their first draw when loaded.
+Aim at the bow or lid of a present such as **Christmas Box (Medium Red)**. Grab the lid and lift about 4.5 cm away from the top of the box with your hand, VR beam or desktop pointer. Release early and it reseats. When the lid comes free, a short bell melody plays. Each shuffled set includes Jingle Bells, Silent Night, Deck the Halls, We Wish You a Merry Christmas and O Christmas Tree. Consecutive presents always play different tunes. Grab the sides to carry the whole present. Each lid keeps its box name followed by **Lid**, for example **Christmas Box (Medium Red) Lid**. The open box stays empty after you take out the gift, including across saves. Throwing a sealed present never opens it. Old unopened boxes get their first draw when loaded.
 
 Every sealed present reserves its gift. New and restored boxes check both the room and other sealed presents, including alternate formats of an album and discs of the same game. Opening a box transfers its reservation to the actual object. RetroXR creates the real object on opening, checks its bounds, then places it inside the hollow box. Library entries use your local games, music, videos and books. RetroXR supplies its native cases for disc games, music CDs and DVDs, with local artwork when available. The closed case must fit before its discs and any supported manual are seated. Install a RetroXR build with GameCase and RetroGameCase support. No game files are included. Small orange boxes favour disc games, tall green boxes favour tapes and books, wide blue boxes can fit a JAMMA board, and large purple boxes favour hardware. A compact TV uses 52% scale. Towers lie on their side. Cables and cabinets are excluded. When a category runs out, other compatible gifts take priority over duplicates. If nothing fits, the lid stays on for a later retry.
 
@@ -23,11 +23,11 @@ Every sealed present reserves its gift. New and restored boxes check both the ro
 
 ![Fireplace and stockings with both plants, desktop tree, Santa, bells and presents](res/mantel.png)
 
-Choose **Christmas Fireplace** under Furniture. It spawns on the floor. Keep the grab control down for one second until the ring fills to move the 85 kg fireplace. Place items directly on the wooden mantel or use floor placement above the exposed ledge. The native Table component carries loose objects on the mantel when you move it. Use the trigger or Fire menu to toggle the flames. Hang stockings by the mantel like a poster and pick red or green per stocking. The fireplace and stockings are separate furniture items and never appear inside presents.
+Choose **Christmas Fireplace** under Furniture. It spawns on the floor. Keep the grab control down for one second until the ring fills to move the 85 kg fireplace. Place items directly on the wooden mantel or use floor placement above the exposed ledge. The native Table component carries loose objects on the mantel when you move it. Use the trigger or Fire menu to toggle the flames. Clip stockings to the mantel and pick red or green per stocking. The fireplace and stockings are separate furniture items and never appear inside presents.
 
-**Desktop Christmas Tree** has the same Classic, Nordic and Alpine choices and eight light programs at 18% scale. **Santa Claus Doll** starts at 20 cm. Choose a height from 10 cm to 1 m in the object menu. **Christmas Flower** offers a red poinsettia and white edelweiss.
+**Desktop Christmas Tree** has the same Classic, Nordic and Alpine choices and eight light programs at 18% scale. **Santa Claus Doll** is under **SPAWN → Objects** and starts at 20 cm. Choose a height from 10 cm to 1 m in the object menu. **Christmas Flower** offers a red poinsettia and white edelweiss.
 
-The round wreath and both signs (**Merry Christmas** and **Happy Holidays**) use the poster's SurfaceStick component. Aim the beam or bring either face close to a surface and release when the model previews its landing. **Christmas Bells** use a strand clip at the top of the bow. Release near a wall, ceiling or object when the green bead appears. Grab again to unclip. **Christmas Mistletoe** and **LED Christmas Comet** also hang on surfaces. Toggle the comet's 34 LEDs with its trigger or menu.
+The round wreath, **LED Christmas Comet** and both signs (**Merry Christmas** and **Happy Holidays**) use the poster's SurfaceStick component. Aim the beam or bring either face close to a surface and release when the model previews its landing. **Christmas Bells**, **Christmas Mistletoe** and **Christmas Stocking** use the same clip as the strands. Release near a wall, ceiling or object when the green bead appears. Grab again to unclip. Toggle the comet's 34 LEDs with its trigger or menu.
 
 ## Wall decorations
 
@@ -73,7 +73,7 @@ The smoke test extracts the ZIP into a temporary project with minimal replacemen
 
 The separate integration probe `tests/hanging.gd` needs the RetroXR project classes and compiled VerletRope. Run `godot --headless --fixed-fps 60 -s mods/xargon.christmas/tests/hanging.gd` from a test project containing those dependencies and the source mod. It tests pickup with CordGrab, attachment, sag, restoring points and clips, individual removal and releasing all. For a screenshot use the graphical renderer with `--resolution 1440x768` and append `-- preview`. The wreath comparison uses `tests/wreath_preview.gd` at 1560x600.
 
-The five bell clips use original synthesized sounds and public-domain melodies. Run `python3 tools/bake_chimes.py --check` to verify them or `python3 tools/bake_chimes.py --preview chimes.wav` to rebuild and audition all five.
+The five public-domain phrases use the Glockenspiel and Sleigh Bells presets of TimGM6mb. Baking requires NumPy, libfluidsynth3 (2.4.4) and timgm6mb-soundfont (1.3-5) on Linux. Playback and verification need no external instruments. Run `python3 tools/bake_chimes.py --check` to verify them or `python3 tools/bake_chimes.py --preview chimes.wav` to rebuild and audition all five.
 
 The baked meshes are included. Regenerate the trees, rug and gifts with Python, NumPy and Godot.
 

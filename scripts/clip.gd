@@ -2,7 +2,7 @@ extends "res://mods/xargon.christmas/scripts/festive.gd"
 
 # The clip sits at the top of the bow. Use the cord's proximity probe
 # instead of competing with a second, automatic poster landing.
-const HOOK := Vector3(0,.086,0)
+@export var hook := Vector3(0,.086,0)
 var marker: MeshInstance3D
 
 func _ready() -> void:
@@ -16,7 +16,7 @@ func _physics_process(_delta: float) -> void:
 		return
 	if freeze:
 		_was_held = true
-		var hit := _nearby_surface(to_global(HOOK))
+		var hit := _nearby_surface(to_global(hook))
 		if hit.is_empty():
 			_clear_clip()
 		else:
@@ -36,16 +36,19 @@ func _clip() -> void:
 	_clear_clip()
 	if not is_inside_tree() or stick.is_stuck() or (freeze and not restoring):
 		return
-	var hit := _nearby_surface(to_global(HOOK))
+	var hit := _nearby_surface(to_global(hook))
 	if hit.is_empty():
 		return
-	# Keep the bells hanging down even under a shelf or ceiling.
+	# Keep the decoration hanging down even under a shelf or ceiling.
 	var facing: Vector3 = hit.normal.slide(Vector3.UP)
 	if facing.length_squared() < .001:
 		facing = global_basis.z.slide(Vector3.UP)
 	if facing.length_squared() < .001:
 		facing = Vector3.BACK
-	stick.stick_to(hit.collider,hit.position - HOOK,facing.normalized())
+	facing = facing.normalized()
+	# The stocking hangs from its off-centre loop, even on a side wall.
+	var offset := Basis.looking_at(-facing,Vector3.UP) * hook
+	stick.stick_to(hit.collider,hit.position - offset,facing)
 
 func _restore_wall() -> void:
 	_clip()
@@ -58,4 +61,4 @@ func _on_stuck(host: Node3D) -> void:
 	if host:
 		marker = _clip_marker(.015,false)
 		marker.top_level = false
-		marker.position = HOOK
+		marker.position = hook

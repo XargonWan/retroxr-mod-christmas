@@ -57,7 +57,13 @@ func _on_pickup(_body: Node3D) -> void:
 
 func _physics_process(_delta: float) -> void:
 	if poster_mount:
-		return # Only the native poster solver decides where these land.
+		if _was_held and not freeze and stick.enabled and stick.predict().is_empty():
+			var contact := _poster_contact()
+			if not contact.is_empty():
+				var roll: float = stick.landing_roll(contact.normal)
+				_recover_contact.call_deferred(contact,roll)
+		_was_held = freeze and not stick.is_stuck()
+		return
 	# SurfaceStick checks the two faces on release. When both miss, give it
 	# a nearby surface before its deferred release runs, even with a tilted grip.
 	if _was_held and not freeze and stick.enabled and stick.predict().is_empty():
@@ -113,6 +119,26 @@ func _cast(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> Dict
 	query.exclude = [get_rid()]
 	return space.intersect_ray(query)
 
+# A thick decoration may still be visible while its back plane is a few
+# centimetres inside a wall. A ray starting inside a solid misses that face.
+# Probe just the crossed section from the viewer's side, never across the room.
+func _poster_contact() -> Dictionary:
+	var camera := get_viewport().get_camera_3d()
+	if not camera:
+		return {}
+	var toward := global_position.direction_to(camera.global_position)
+	var start := global_position + toward*.08
+	var hit := _cast(get_world_3d().direct_space_state,start,global_position - toward*.002)
+	if hit.is_empty() or absf(global_basis.z.dot(hit.normal)) < .25:
+		return {}
+	return hit
+
+func _recover_contact(hit: Dictionary, angle: float) -> void:
+	if not is_inside_tree() or freeze or stick.is_stuck() or not is_instance_valid(hit.collider):
+		return
+	stick.roll = angle
+	stick.stick_to(hit.collider,hit.position,hit.normal)
+
 func _ray_pickup(_obj: Node, by: Node3D) -> void:
 	stick.peel(true)
 	stick.aim_direction = -by.global_basis.z
@@ -129,7 +155,12 @@ func _process(delta: float) -> void:
 	_update_aim()
 	if not poster_mount:
 		return
-	var hit: Dictionary = stick.predict() if freeze and not stick.is_stuck() else {}
+	if not freeze or stick.is_stuck():
+		_end_preview()
+		return
+	var hit: Dictionary = stick.predict()
+	if hit.is_empty():
+		hit = _poster_contact()
 	if hit.is_empty():
 		_end_preview()
 		return

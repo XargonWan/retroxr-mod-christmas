@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://mods/xargon.christmas/scripts/festive.gd" id="1"]
+[ext_resource type="Script" path="res://mods/xargon.christmas/scripts/clip.gd" id="1"]
 [ext_resource type="Script" path="res://Scripts/Objects/highlights/pickable_highlight.gd" id="2"]
 [ext_resource type="ArrayMesh" path="res://mods/xargon.christmas/models/stocking.tres" id="3"]
 
@@ -13,6 +13,7 @@ collision_mask = 196613
 mass = 0.25
 continuous_cd = true
 script = ExtResource("1")
+hook = Vector3(0.099, 0.17, 0)
 label = "Christmas Stocking"
 kind = "stocking"
 

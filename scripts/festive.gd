@@ -46,7 +46,8 @@ func _load_settings(state: PackedStringArray) -> void:
 		lights.multimesh.instance_count = points.size()
 		for i in points.size():
 			lights.multimesh.set_instance_transform(i,Transform3D(Basis.IDENTITY,points[i]))
-		add_child(lights)
+		lights.name = "CometLights"
+		$Model.add_child(lights)
 		action_pressed.connect(_toggle)
 	_apply()
 

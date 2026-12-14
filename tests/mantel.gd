@@ -33,15 +33,30 @@ func run() -> void:
 	doll.freeze = false
 	await ticks(40)
 	assert(absf(doll.position.y - .946) < .007)
+	var clips := []
+	for id in ["stocking","mistletoe"]:
+		var decor = load(SCENE % id).instantiate()
+		decor.freeze = true
+		decor.position = Vector3(-.44 if id == "stocking" else .44,.89,.23) - decor.hook
+		room.add_child(decor)
+		await ticks(3)
+		assert(decor.marker.top_level)
+		decor.freeze = false
+		await ticks(4)
+		assert(decor.stick.target == fire and decor.get_parent() == fire)
+		assert(absf(decor.to_global(decor.hook).z-.118) < .002)
+		clips.append(decor)
 	fire.collision_layer = fire.picked_up_layer
 	await ticks(3)
 	assert(fire.carry().is_latched(doll))
 	fire.position.x += 1.0
 	await ticks(3)
 	assert(absf(doll.position.x - 1.0) < .005)
+	for decor in clips:
+		assert(absf(decor.to_global(decor.hook).x - (1.0 + (-.44 if decor.kind == "stocking" else .44))) < .002)
 	fire.collision_layer = 4
 	await ticks(3)
 	assert(not doll.freeze and not fire.carry().is_latched(doll))
-	print("PASS fireplace hold ring, floor preview, mantel support, transport and release")
+	print("PASS fireplace hold ring, floor preview, mantel support, stocking and mistletoe clips, transport and release")
 	room.free()
 	quit()

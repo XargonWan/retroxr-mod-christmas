@@ -14,7 +14,9 @@ func run() -> void:
 		if id.ends_with(":lid"):
 			assert(api.rows[id][1].is_empty())
 			continue
-		assert(api.rows[id][1].get("tab") == "furniture", id)
+		var short := id.get_slice(":", 1)
+		var object_tab := short in ["ruby","mint","blue","honey","plum","santa"]
+		assert(api.rows[id][1].get("tab") == ("objects" if object_tab else "furniture"), id)
 		var obj = load(api.rows[id][0]).instantiate()
 		root.add_child(obj)
 		assert(obj is XRToolsPickable and obj.has_node("PointerArea/Body"))
@@ -24,7 +26,6 @@ func run() -> void:
 				triangles += child.mesh.get_faces().size() / 3
 			elif child is MultiMeshInstance3D:
 				triangles += child.multimesh.instance_count * child.multimesh.mesh.get_faces().size() / 3
-		var short := id.get_slice(":", 1)
 		var budgets := {"santa":1900, "bells":2250, "stocking":1150, "fireplace":900}
 		if short in budgets:
 			var model: Mesh = obj.get_node("Model").mesh
@@ -64,20 +65,44 @@ func run() -> void:
 			assert(obj.ray_floor_preview_default and obj.mass >= 50)
 			var top = obj.get_node("CollisionShape3D")
 			assert(is_equal_approx(top.position.y + top.shape.size.y*.5,.946))
-		if short in ["merry","holidays","wreath"]:
+		if short in ["merry","holidays","wreath","comet"]:
 			assert(obj.poster_mount and obj.get_node("SurfaceRay").target_position == Vector3(0,0,-.12))
+		if short == "comet":
+			var bulbs: MultiMesh = obj.get_node("Model/CometLights").multimesh
+			assert(bulbs.instance_count == 34)
+			triangles += bulbs.instance_count * bulbs.mesh.get_faces().size() / 3
+		if short in ["stocking","mistletoe","bells"]:
+			assert(not obj.stick.enabled and obj.hook.y > 0)
 		if short in Entry.GIFTS:
 			var lid = load(Entry.SCENE % "lid").instantiate()
 			lid.set_meta("model_variant",short)
 			root.add_child(lid)
+			assert(api.rows[id][1].label == Entry.GIFTS[short])
 			assert(lid.get("display_name") == Entry.GIFTS[short] + " Lid")
 			assert(str(lid.name) == lid.display_name)
 			lid.free()
-			assert(obj.get("display_name") == Entry.GIFTS[short] and obj.get("display_name").ends_with("Christmas Box"))
+			assert(obj.get("display_name") == Entry.GIFTS[short] and obj.get("display_name").begins_with("Christmas Box ("))
 		if short == "rug":
 			assert(obj.get("display_name") == Entry.FLOOR[short])
 		if id.ends_with(":string") or id.ends_with(":garland"):
 			assert(obj.has_method("toggle_options_ui"))
+		if short in ["tinsel","string","garland"]:
+			assert(obj.get_node("Button").visible)
+			assert(obj.get_node("Model").mesh is BoxMesh)
+			var tile = load(api.rows[id][0]).instantiate()
+			tile.set_meta("_menu_picture",true)
+			tile.freeze = true
+			root.add_child(tile)
+			assert(tile.rope == null and not tile.get_node("Button").visible)
+			var section := tile.get_node("Model") as MeshInstance3D
+			assert(section.visible and not section.top_level)
+			assert(section.get_aabb().size.x > .4)
+			assert(section.mesh.get_surface_count() == {"tinsel":1,"string":2,"garland":3}[short])
+			if tile.leds:
+				var last := section.mesh.get_surface_count()-1
+				var uv: PackedVector2Array = section.mesh.surface_get_arrays(last)[Mesh.ARRAY_TEX_UV]
+				assert(uv[0].x == 0 and uv[-1].x == 6)
+			tile.free()
 		if id.ends_with(":wreath"):
 			for k in 3:
 				obj.options_choose(0, k)
@@ -192,7 +217,8 @@ func presents() -> void:
 		for i in 5:
 			var tune: AudioStreamWAV = tunes.next_tune()
 			assert(tune != previous and not played.has(tune))
-			assert(tune.get_length() > 1 and tune.get_length() < 2)
+			assert(tune.mix_rate == 44100 and not tune.stereo)
+			assert(tune.get_length() > 1 and tune.get_length() < 3.1)
 			played[tune] = true
 			previous = tune
 	var album := "test.flac".sha256_text()
@@ -221,7 +247,7 @@ func presents() -> void:
 	await process_frame
 	var lid = box.cover
 	assert(lid is XRToolsPickable and not lid.is_in_group("spawned"))
-	assert(lid.display_name == "Orange Small Christmas Box Lid")
+	assert(lid.display_name == "Christmas Box (Small Orange) Lid")
 	assert(not box.has_method("options_choices"))
 	assert(gifts.package({"type":"dvd_disc","dvd_path":"film.iso"}).data.media_kind == "dvd")
 	assert(gifts.package({"type":"audio_disc","album_path":"song.flac"}).data.media_kind == "cd")
@@ -288,7 +314,7 @@ func presents() -> void:
 	var side := PhysicsRayQueryParameters3D.create(Vector3(5,0,1),red.position,1048576)
 	assert(space.intersect_ray(top).collider == red.cover.get_node("PointerArea"))
 	assert(space.intersect_ray(side).collider == red.get_node("PointerArea"))
-	assert(red.get("display_name") == "Red Medium Christmas Box")
+	assert(red.get("display_name") == "Christmas Box (Medium Red)")
 	var free_lid = red.cover
 	free_lid.grabbed.emit(free_lid,hand)
 	hand.global_position.y += .05

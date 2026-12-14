@@ -13,6 +13,7 @@ collision_mask = 196613
 mass = 0.25
 continuous_cd = true
 script = ExtResource("1")
+poster_mount = true
 label = "LED Christmas Comet"
 kind = "comet"
 
@@ -35,5 +36,5 @@ position = Vector3(0, 0, 0.0275)
 shape = SubResource("Body")
 
 [node name="SurfaceRay" type="RayCast3D" parent="."]
-target_position = Vector3(0, 0, 0.0275)
+target_position = Vector3(0, 0, -0.12)
 collision_mask = 1

@@ -49,7 +49,74 @@ var _asleep := false
 var _menu_index := -1
 var _menu: Variant
 
+# MenuThumbBaker skips VerletRope and top-level MultiMeshes. Frame a short
+# draped section as a single local mesh so the thumbnail and 3D tile agree.
+func _menu_section() -> ArrayMesh:
+	var result := ArrayMesh.new()
+	var count := 13 if leds else 10
+	var sprigs := SurfaceTool.new()
+	var wire := SurfaceTool.new()
+	var bulbs := SurfaceTool.new()
+	# Round silhouettes remain legible at tile resolution.
+	var bulb := SphereMesh.new()
+	bulb.radius = .022
+	bulb.height = .044
+	bulb.radial_segments = 10
+	bulb.rings = 4
+	var tube := CylinderMesh.new()
+	tube.radial_segments = 8
+	tube.rings = 0
+	tube.top_radius = .006
+	tube.bottom_radius = .006
+	tube.height = 1.0
+	for batch in [sprigs, wire, bulbs]:
+		batch.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var points := PackedVector3Array()
+	for i in count+1:
+		var x := 2.0*i/count - 1.0
+		points.append(Vector3(.21*x, .21*x*x - .1, 0))
+	for i in count:
+		var delta := points[i+1] - points[i]
+		var along := delta.normalized()
+		var center := (points[i]+points[i+1])*.5
+		var frame := Basis(Quaternion(Vector3.RIGHT,along))
+		if foliage or not leds:
+			var twist := frame * Basis(Vector3.RIGHT, i*2.4)
+			var stretch := Vector3(delta.length()/STEP,1,1)
+			sprigs.append_from(SPRIG if foliage else FOIL,0,Transform3D(twist.scaled_local(stretch),center))
+		if leds:
+			var axis := Basis(Quaternion(Vector3.UP,along))
+			wire.append_from(tube,0,Transform3D(axis.scaled_local(Vector3(1,delta.length()+.002,1)),center))
+			if i%2 == 0:
+				if foliage:
+					center += Vector3.BACK*.056 + frame.y*(.018 if i%4 == 0 else -.018)
+				bulbs.append_from(bulb,0,Transform3D(Basis.IDENTITY,center))
+	if foliage or not leds:
+		sprigs.set_material((SPRIG if foliage else FOIL).surface_get_material(0))
+		sprigs.commit(result)
+	if leds:
+		var cord := StandardMaterial3D.new()
+		cord.albedo_color = Color("23543e")
+		wire.set_material(cord)
+		wire.commit(result)
+		# The steady light shader reads each bulb's colour index from UV.x.
+		var arrays := bulbs.commit_to_arrays()
+		var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+		var vertices: int = bulb.get_mesh_arrays()[Mesh.ARRAY_VERTEX].size()
+		for j in uv.size():
+			uv[j] = Vector2(floori(float(j)/vertices),0)
+		arrays[Mesh.ARRAY_TEX_UV] = uv
+		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+		lamps.shader = SHADER
+		result.surface_set_material(result.get_surface_count()-1,lamps)
+	return result
+
 func _load_settings(state: PackedStringArray) -> void:
+	if has_meta(&"_menu_picture"):
+		$Button.hide()
+		$Model.position = Vector3.ZERO
+		$Model.mesh = _menu_section()
+		return
 	if leds:
 		display_name = "Christmas LED Garland" if foliage else "Christmas String Lights"
 		var saved := TreeLights.IDS.find(state[0].trim_prefix("off_"))
