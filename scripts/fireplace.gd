@@ -8,8 +8,8 @@ func display_name() -> String:
 func _ready() -> void:
 	super()
 	flames.mesh = QuadMesh.new()
-	flames.mesh.size = Vector2(.64,.42)
-	flames.position = Vector3(0,.43,.117)
+	flames.mesh.size = Vector2(.48,.43)
+	flames.position = Vector3(0,.312,.025)
 	flames.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://mods/xargon.christmas/scripts/embers.gdshader")

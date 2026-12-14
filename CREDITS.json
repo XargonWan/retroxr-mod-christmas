@@ -5,11 +5,74 @@
   "license_file": "LICENSE",
   "notice": "You may redistribute and modify Christmas Decorations under the GNU General Public License version 3. It comes without warranty. See LICENSE for the complete terms.",
   "assets": {
-    "models": "Original procedural meshes. The firs, lights, wreaths, LED garland, tinsel, rug, gifts, fireplace, stockings, Santa, flowers, comet, mistletoe, signs and bells use no imported third-party models, textures or audio.",
-    "generators": ["tools/firs.py", "tools/build_models.py", "tools/hanging.py", "tools/bake.gd"],
-    "preview": "Rendered from Christmas Decorations in Godot. No engine binary, font file or external art is bundled.",
-    "rebuild": "From the extracted mod directory with Python 3, NumPy and Godot 4.7.2, run these commands in order.",
-    "commands": ["python3 tools/firs.py", "python3 tools/build_models.py", "python3 tools/hanging.py", "godot --headless -s tools/bake.gd -- firs", "godot --headless -s tools/bake.gd -- hanging", "godot --headless -s tools/bake.gd"]
+    "models": "Original procedural meshes except for the following CC BY 4.0 adaptations. Retain the author, source, changes and licence for each adaptation.",
+    "generators": [
+      "tools/firs.py",
+      "tools/build_models.py",
+      "tools/hanging.py",
+      "tools/bake.gd"
+    ],
+    "preview": "Godot render. The same credits apply to the adapted models shown in the mantel preview.",
+    "rebuild": "For procedural meshes, use these commands with Python 3, NumPy and Godot 4.7.2. For adaptations see tools/convert_decor.py and tools/bake_decor.gd in the repository.",
+    "commands": [
+      "python3 tools/firs.py",
+      "python3 tools/build_models.py",
+      "python3 tools/hanging.py",
+      "godot --headless -s tools/bake.gd -- firs",
+      "godot --headless -s tools/bake.gd -- hanging",
+      "godot --headless -s tools/bake.gd"
+    ],
+    "adaptations": [
+      {
+        "author": "Duznot (https://sketchfab.com/duz_vr)",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "source": "https://sketchfab.com/3d-models/christmas-stocking-b42b0ebf61cc436e88f8cfdebc3b463e",
+        "title": "Christmas Stocking",
+        "input": "christmas_stocking.glb",
+        "sha256": "b8db828db4700d8701e0b67f3d2f2564106920c9ae47f3dae7c999e4083c2407",
+        "changes": "Reoriented and scaled for RetroXR, baked static geometry and compressed base colour. Added green colour option.",
+        "outputs": {
+          "models/stocking.tres": "d4092d4b1104566baa6eaa9d0023902c825b636548b5cc54fed8c583d92e2022",
+          "models/stocking_green.tres": "48fbdfb9fd2f3b5fed46b8160d01ffb04071d00ec1556fddd9f25790865483da"
+        }
+      },
+      {
+        "author": "1-3D.com (https://sketchfab.com/1-3D.com)",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "source": "https://sketchfab.com/3d-models/fireplace-cosy-a5ece341020b4d169de462585acf8396",
+        "title": "fireplace-cosy",
+        "input": "fireplace-cosy.glb",
+        "sha256": "284562e370a1be6dc6256a42cf49db0238001fec14b91354740c0a517dff3d28",
+        "changes": "Reoriented and scaled for RetroXR, baked static geometry and compressed base colour. Shortened chimney, simplified ironwork, combined textures and replaced flames with an animated shader.",
+        "outputs": {
+          "models/fireplace.tres": "b2586c8238c45d23d3189978831f2fca993c2d6383111d4257eb5c50775a93ca"
+        }
+      },
+      {
+        "author": "zhixson (https://sketchfab.com/zhixson)",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "source": "https://sketchfab.com/3d-models/jingle-bells-3december-94e1cec170be48c09859a863f37d872f",
+        "title": "Jingle Bells - 3December",
+        "input": "jingle_bells_-_3december.glb",
+        "sha256": "b7115570c9670541bb3d93be38003520406624e7a51909a92a59eb7f29ee4c98",
+        "changes": "Reoriented and scaled for RetroXR, baked static geometry and compressed base colour. Reduced geometry to 2220 triangles.",
+        "outputs": {
+          "models/bells.tres": "cde3cd10a694f691cc6f889712fe78905e4bd3c31dc278c866b6d642d036efee"
+        }
+      },
+      {
+        "author": "Tomato Owl (https://sketchfab.com/tomato_owl)",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "source": "https://sketchfab.com/3d-models/jolly-santa-70b151ec7e16448186e49a7ce29c518e",
+        "title": "Jolly Santa",
+        "input": "jolly_santa.glb",
+        "sha256": "e834ea546fb138ce7f6db4575f86db4cae0a7a42dd1cda08c6dbc480fffc2681",
+        "changes": "Reoriented and scaled for RetroXR, baked static geometry and compressed base colour. Baked a single pose without rig or animations.",
+        "outputs": {
+          "models/santa.tres": "006166a1d6246a9111bdd8f6534563dd85ee1755f6f227989d799b2c0b4c6d0b"
+        }
+      }
+    ]
   },
   "host": {
     "name": "RetroXR",

@@ -21,7 +21,7 @@ The room saves a reservation while the paper is closed. RetroXR creates the real
 
 ## Fireplace and mantel
 
-![Fireplace and stockings with both plants, desktop tree, Santa, wall signs and presents](res/mantel.png)
+![Fireplace and stockings with both plants, desktop tree, Santa, bells and presents](res/mantel.png)
 
 Choose **Christmas Fireplace** under Furniture. Use the trigger or Fire menu to toggle the flames. Hang stockings by the mantel like a poster and pick red or green per stocking. The fireplace and stockings are separate furniture items and never appear inside presents.
 
@@ -105,7 +105,11 @@ The workflow checks pull requests and pushes to main. On main it calculates vers
 
 Christmas Decorations, including its original models and gameplay scripts, is distributed under [GNU GPL version 3](LICENSE), without warranty. Keep the licence, credits and corresponding source with redistributed copies. The installable ZIP contains the full licence, [credits](CREDITS.json), readable scenes, scripts, shader and editable mesh generators. The Python generators are offline build tools. RetroXR never needs Python to run the mod.
 
-All 33 mesh resources can be rebuilt from the four files listed in CREDITS.json. Run `python3 -I tests/licenses.py dist/xargon.christmas-0.3.1.zip --rebuild` with NumPy and Godot 4.7.2 to compare the packaged geometry, colours and materials, ignoring random local material IDs. The retired Retro tree in version 0.1.0 adapted [christmas tree 2 by Vicente Betoret Ferrero](https://sketchfab.com/3d-models/christmas-tree-2-74c67414ce21482eb7a4f67297194717) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It was removed in 0.1.1. Preserve the original attribution and modification notice if redistributing the historical asset.
+The mantel preview shows adaptations of **fireplace-cosy** by 1-3D.com, **Jolly Santa** by Tomato Owl, **Christmas Stocking** by Duznot and **Jingle Bells - 3December** by zhixson. These models and their textures are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Keep the [source links, attribution and change notices](CREDITS.json) with them. The unshaded animated fire needs no dynamic lighting.
+
+To rebuild the five adapted resources, place the four Sketchfab GLBs named in CREDITS.json in `build/sketchfab/` and check their SHA-256 values. From the repository root run `blender -b -t 2 -noaudio --python-exit-code 1 -P tools/convert_decor.py` with Blender 4.3.2 and then `godot --headless -s tools/bake_decor.gd` with Godot 4.7.2. Review and update the output hashes after rebaking as Godot generates new resource IDs.
+
+The packaged generators rebuild 28 procedural meshes. The audit checks the five adapted resources by SHA-256. Run `python3 -I tests/licenses.py dist/xargon.christmas-0.3.1.zip --rebuild` with NumPy and Godot 4.7.2 to compare the packaged geometry, colours and materials, ignoring random local material IDs. The retired Retro tree in version 0.1.0 adapted [christmas tree 2 by Vicente Betoret Ferrero](https://sketchfab.com/3d-models/christmas-tree-2-74c67414ce21482eb7a4f67297194717) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It was removed in 0.1.1. Preserve the original attribution and modification notice if redistributing the historical asset.
 
 [RetroXR](https://github.com/XargonWan/RetroXR/tree/a774d2d45f9502367f3762eabb4433add55d0431) supplies the runtime interfaces. Its GPLv3 linking exception applies only to the named Meta components in the host. The packages contain no RetroXR engine code, native extension, Godot XR Tools library, Meta SDK, font files, video encoders or other external binaries.
 

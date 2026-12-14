@@ -25,6 +25,12 @@ func run() -> void:
 			elif child is MultiMeshInstance3D:
 				triangles += child.multimesh.instance_count * child.multimesh.mesh.get_faces().size() / 3
 		var short := id.get_slice(":", 1)
+		var budgets := {"santa":1900, "bells":2250, "stocking":1150, "fireplace":900}
+		if short in budgets:
+			var model: Mesh = obj.get_node("Model").mesh
+			assert(model.get_faces().size() <= 3 * budgets[short])
+			var tex: Texture2D = model.surface_get_material(0).albedo_texture
+			assert(tex != null and tex.get_width() <= 1024 and tex.get_height() <= 512)
 		if short == "desktop":
 			for style in 3:
 				obj.options_choose(4,style)

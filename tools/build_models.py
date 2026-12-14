@@ -141,19 +141,6 @@ def star(x,y,z,r):
 
 
 green, dark, black = '29734b','134639','272031'
-# Two flared brass bells with rolled lips, clappers and a velvet bow.
-for s in (-1,1):
-    rows = [np.array(ring(r,z,12))+[s*.054,-.05,0] for r,z in
-            [(.041,-.076),(.053,-.069),(.05,-.059),(.036,-.045),(.032,.009),(.021,.028),(.007,.036)]]
-    for j in range(len(rows)-1):
-        band(rows[j],rows[j+1],gold if j%2 else 'ffdd83')
-    polygon('803c13',*reversed(rows[0]))
-    oval((s*.054,-.05,-.08),(.015,.015,.017),gold)
-    leaf((0,-.05,.053),(s*.098,-.055,.084),.028,red)
-    leaf((0,-.05,.05),(s*.055,-.05,.017),.012,red)
-oval((0,-.055,.054),(.022,.02,.02),red)
-save('bells')
-
 for i in range(-3,4):
     x = i*.027
     z = -.125+abs(i)*.027
@@ -197,69 +184,6 @@ for level,(r,z,tint) in enumerate([(.095,.106,dark),(.092,.135,green),(.091,.165
 for p in ring(.012,.197,7):
     oval(p,(.006,.006,.007),gold,5,3)
 save('flower')
-
-for s in [-1,1]:
-    oval((s*.022,-.009,.015),(.019,.028,.015),black,8,4)
-    oval((s*.041,-.004,.08),(.014,.017,.032),red)
-    oval((s*.043,-.014,.06),(.014,.014,.01),cream)
-    oval((s*.044,-.016,.05),(.012,.013,.012),dark)
-oval((0,0,.067),(.041,.037,.054),red,12,8)
-drum(.04,.053,.066,black,12)
-block((0,-.04,.059),(.019,.005,.014),gold)
-block((0,-.043,.059),(.011,.003,.008),black)
-oval((0,0,.133),(.037,.034,.036),'efae82',12,6)
-oval((0,-.025,.108),(.034,.018,.026),cream)
-for s in [-1,1]:
-    oval((s*.013,-.032,.137),(.004,.004,.005),black,6,4)
-    oval((s*.01,-.039,.118),(.014,.006,.007),'ffffff')
-oval((0,-.039,.126),(.008,.007,.006),'e48368')
-band(ring(.039,.15,12),np.array(ring(.008,.192,12))+[.027,0,0],red)
-drum(.041,.148,.161,cream,12)
-oval((.031,0,.19),(.012,.012,.011),cream)
-save('santa')
-
-# Mantel, brick surround, fireback, grate and split logs.
-stone,wood = 'ccaa81','633326'
-block((0,0,.048),(1.24,.47,.096),stone)
-block((0,.123,.472),(1.10,.10,.78),'211d26')
-for side in [-1,1]:
-    block((side*.458,0,.477),(.18,.36,.78),'593c38')
-    for i in range(10):
-        for j in range(2):
-            block((side*.458,-.101+j*.18,.132+i*.075),(.19,.174,.07),
-                  ['8e4232','a8593b','95412e'][(j+i)%3])
-    block((side*.457,0,.127),(.223,.407,.066),stone)
-    block((side*.457,0,.817),(.224,.409,.064),stone)
-for j in range(2):
-    for i in range(6):
-        block(((i-2.5)*.122,-.04,.716+j*.075),(.117,.298,.072),'9f4c38')
-block((0,0,.871),(1.16,.413,.085),wood)
-block((0,0,.917),(1.26,.48,.058),'814932')
-block((0,-.213,.868),(1.12,.01,.009),gold)
-for s in [-1,1]:
-    block((s*.21,-.055,.15),(.021,.235,.106),black)
-for y,z in [(-.124,.176),(-.012,.179),(-.066,.262)]:
-    rows = [np.array([[x,y+.056*cos(a),z+.056*sin(a)] for a in np.arange(10)*tau/10]) for x in [-.316,.316]]
-    band(*rows,'552d20')
-    polygon('ad6d47',*rows[1])
-    polygon('ad6d47',*reversed(rows[0]))
-for i in range(7):
-    block(((i-3)*.094,-.19,.168),(.012,.012,.137),black)
-block((0,-.19,.224),(.58,.014,.017),black)
-save('fireplace')
-
-# A stocking with a knitted cuff, contrasting toe and a small hanging loop.
-for name,tint in [('stocking',red),('stocking_green',green)]:
-    oval((-.035,-.042,-.01),(.057,.035,.15),tint,10,7)
-    oval((.014,-.042,-.114),(.103,.035,.052),tint,10,5)
-    oval((.092,-.042,-.114),(.04,.035,.047),cream)
-    oval((-.066,-.042,-.123),(.03,.036,.034),cream)
-    block((-.036,-.042,.103),(.135,.083,.05),cream)
-    for x in [-.084,-.046]:
-        block((x,-.021,.151),(.009,.012,.063),tint)
-    block((-.065,-.021,.181),(.045,.012,.009),tint)
-    star(-.035,-.08,.007,.039)
-    save(name)
 
 # Alpine star option. Narrow felted leaves around a cluster of tiny florets.
 band(ring(.034,0,12),ring(.048,.074,12),'a9312c')

@@ -1,6 +1,6 @@
 """Audit the two licence texts and the files shipped in an installable ZIP.
 
-With --rebuild, regenerate the meshes in an empty directory using only the
+With --rebuild, regenerate the procedural meshes in an empty directory using only the
 packaged generators. Requires Godot 4.7.2 and NumPy, like the original bake.
 """
 import argparse
@@ -68,8 +68,20 @@ def main():
         if {path for path in names if path.startswith("tools/")} != sources:
             raise SystemExit("Unexpected tooling in runtime ZIP")
         print("Verified licence texts, credits and packaged source files")
+        adapted = set()
+        for item in credits["assets"]["adaptations"]:
+            if not (item["license"].startswith("CC-BY-4.0 ") and item["author"]
+                    and item["source"] and item["changes"] and item["title"]):
+                raise SystemExit("Incomplete CC BY attribution")
+            for path, digest in item["outputs"].items():
+                if hashlib.sha256(pack.read(PREFIX + path)).hexdigest() != digest:
+                    raise SystemExit(f"Review adapted mesh: {path}")
+                adapted.add(path)
+        if adapted != {f"models/{name}.tres" for name in
+                       ("stocking", "stocking_green", "santa", "bells", "fireplace")}:
+            raise SystemExit("Unexpected adapted mesh list")
         if args.rebuild:
-            rebuild(pack, sources, {n for n in names if n.startswith("models/")})
+            rebuild(pack, sources, {n for n in names if n.startswith("models/")} - adapted)
 
 
 if __name__ == "__main__":

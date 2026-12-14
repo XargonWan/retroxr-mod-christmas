@@ -5,7 +5,7 @@
 [ext_resource type="ArrayMesh" path="res://mods/xargon.christmas/models/santa.tres" id="3"]
 
 [sub_resource type="BoxShape3D" id="Body"]
-size = Vector3(0.115, 0.2, 0.115)
+size = Vector3(0.135, 0.2, 0.13)
 
 [node name="Santa Claus Doll" type="RigidBody3D" groups=["spawned"]]
 collision_layer = 4
