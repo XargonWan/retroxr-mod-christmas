@@ -35,6 +35,7 @@ func _ready() -> void:
 		if ancestor.has_meta("_menu_picture"):
 			return
 		ancestor = ancestor.get_parent()
+	add_to_group(Gifts.WRAPPED)
 	_attach.call_deferred()
 	_reserve.call_deferred()
 
@@ -131,14 +132,11 @@ func wrapped_key() -> String:
 	return "" if opened else str(get_meta("model_variant","")).trim_prefix("gift/").get_slice("/",0)
 
 func _reserve() -> void:
-	if not is_inside_tree() or opened or not wrapped_key().is_empty():
+	if not is_inside_tree() or opened or not is_in_group(Gifts.WRAPPED) or is_queued_for_deletion():
 		return
-	var ancestor: Node = self
-	while ancestor:
-		if ancestor.has_meta("_menu_picture"):
-			return
-		ancestor = ancestor.get_parent()
-	var rows := Gifts.choices(wrap,_space(),Gifts.occupied(self),"")
+	# Revalidate duplicated saved boxes as well as newly created ones.
+	var form := str(get_meta("model_variant","")).get_slice("/",2)
+	var rows := Gifts.choices(wrap,_space(),Gifts.occupied(self),wrapped_key(),form)
 	if not rows.is_empty():
 		set_meta("model_variant","gift/"+rows[0].key+"/"+rows[0].data.type)
 
@@ -190,10 +188,14 @@ func _unpack() -> void:
 	var form := str(get_meta("model_variant","")).get_slice("/",2)
 	for row: Dictionary in Gifts.choices(wrap,_space(),Gifts.occupied(self),wrapped_key(),form):
 		var kind: String = row.data.get("model_id",row.data.type)
-		if failed.has(kind):
-			continue
-		failed[kind] = true
 		var gift := Gifts.package(row.data)
+		# A long box failing to fit does not rule out a fresh jewel case.
+		var shape_id := kind
+		if kind == "disc":
+			shape_id += "/" + str(gift.data.case_family) + "/" + str(gift.data.case_variant)
+		if failed.has(shape_id):
+			continue
+		failed[shape_id] = true
 		var item := loader.deserialize_object(gift.data)
 		if not item is RigidBody3D or (not gift.slots.is_empty() and not item.has_method("spawn_contents_over_frames")):
 			if item:
@@ -216,6 +218,10 @@ func _unpack() -> void:
 		var local_box: AABB = Transform3D(turn,Vector3.ZERO) * box
 		var center := Vector3.UP*((local_box.size.y-size.y)*.5+WALL+.003)
 		var pose := Transform3D(turn*scale_basis,center-local_box.get_center())
+		# Transfer the reservation before any opening callbacks run.
+		item.set_meta(Gifts.AWARDED,row.key)
+		item.add_to_group("spawned")
+		remove_from_group(Gifts.WRAPPED)
 		opened = true
 		set_meta("model_variant",EMPTY)
 		_hollow()
@@ -223,7 +229,6 @@ func _unpack() -> void:
 		item.global_transform = global_transform*pose
 		item.linear_velocity = linear_velocity
 		item.angular_velocity = angular_velocity
-		item.add_to_group("spawned")
 		item.visible = true
 		if not gift.slots.is_empty():
 			item.spawn_contents_over_frames(gift.slots)

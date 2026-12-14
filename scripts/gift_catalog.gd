@@ -23,7 +23,36 @@ const PREFERRED := {
 	"blue":["book","cartridge","wiiu_gamepad"], "plum":["system","tv","vcr_player","record_player","cd_player","cassette_player","cartridge"]
 }
 const DISC_EXT: Array[String] = ["cue","chd","iso","m3u","pbp","ccd","mds","cso","rvz","gdi","wbfs"]
+const WRAPPED := &"xargon_christmas_wrapped"
+const AWARDED := &"_xargon_christmas_gift"
 static var _rows: Array = []
+# Keep the original hashed path in saves. Map sibling discs and playlists
+# to a common identity for comparisons, without rescanning whole directories.
+static var _aliases := {}
+static var _disc_number := RegEx.create_from_string("(?i)([(\\[]\\s*(?:dis[ck]|cd)\\s*)[0-9]+")
+
+static func _disc_key(path: String) -> String:
+	var name := path.get_file()
+	var stem := _disc_number.sub(name,"$1#")
+	return (path.get_base_dir().path_join(stem) if stem != name else path).sha256_text()
+
+static func _index_disc(path: String) -> void:
+	var key := path.sha256_text()
+	var family := _disc_key(path)
+	if family != key:
+		_aliases[key] = family
+	if path.get_extension().to_lower() == "m3u":
+		var tracks := GameCase.discs_of(path)
+		if not tracks.is_empty():
+			var first := _disc_key(tracks[0].simplify_path())
+			_aliases[key] = first
+			for track in tracks:
+				_aliases[_disc_key(track.simplify_path())] = first
+
+static func _identity(key: String) -> String:
+	var family: String = _aliases.get(key,key)
+	return _aliases.get(family,family)
+
 static var _last_scan := -10000
 
 static func _add(data: Dictionary, size: Vector3, identity: String) -> void:
@@ -44,6 +73,7 @@ static func catalog() -> Array:
 	if Time.get_ticks_msec() - _last_scan < 5000:
 		return _rows
 	_rows = []
+	_aliases.clear()
 	for model: String in MACHINES:
 		if not SystemModelRegistry.is_available(model):
 			continue
@@ -66,6 +96,8 @@ static func catalog() -> Array:
 		for game: Dictionary in RomLibrary.scan_roms(platform,extensions):
 			if SpawnForm.is_disc(platform,game.path) == arcade:
 				continue
+			if not arcade:
+				_index_disc(game.path)
 			_add({"type":"cartridge" if arcade else "disc","rom_path":game.path,
 				"cart_systemid":platform,"game_label":game.label},
 				Vector3(.20,.30,.035) if arcade else Vector3(.12,.005,.12),game.path)
@@ -101,15 +133,26 @@ static func package(data: Dictionary) -> Dictionary:
 	return {"data":data,"slots":PackedStringArray()}
 
 static func occupied(box: Node) -> Dictionary:
+	catalog() # Refresh the disc index before comparing saved keys.
 	var used := {}
+	# Track unopened boxes independently of the host's spawned group. During
+	# room restore or a same-frame batch spawn the latter may not yet be set.
+	for gift in box.get_tree().get_nodes_in_group(WRAPPED):
+		if gift != box and not gift.is_queued_for_deletion():
+			var key: String = gift.wrapped_key()
+			if not key.is_empty():
+				used[key] = true
 	for item in box.get_tree().get_nodes_in_group("spawned"):
 		if item == box or item.is_queued_for_deletion():
 			continue
-		if item.has_method("wrapped_key"):
-			used[item.wrapped_key()] = true
+		if item.has_meta(AWARDED):
+			used[item.get_meta(AWARDED)] = true
 		for field in ["rom_path","pdf_path","album_path","video_path","dvd_path","media_path","model_id"]:
 			if field in item and not str(item.get(field)).is_empty():
-				used[str(item.get(field)).sha256_text()] = true
+				var value := str(item.get(field))
+				used[value.sha256_text()] = true
+				if field == "rom_path":
+					used[_disc_key(value)] = true
 		# A system spawned with the default shell can have an empty model_id.
 		if "model_id" in item and "systemid" in item and str(item.get("model_id")).is_empty():
 			var model := SystemModelRegistry.resolve("",str(item.get("systemid")))
@@ -119,6 +162,8 @@ static func occupied(box: Node) -> Dictionary:
 		for kind: String in DEVICES:
 			if kind != "tv" and item.scene_file_path == ScenePersistence.scene_path_of(kind):
 				used[kind.sha256_text()] = true
+	for key: String in used.keys():
+		used[_identity(key)] = true
 	return used
 
 ## Six orthogonal orientations. Prefer the lowest pose, then the original
@@ -147,7 +192,7 @@ static func choices(color: String, space: Vector3, used: Dictionary, saved: Stri
 		var preferred: bool = row.data.type in PREFERRED[color]
 		if color == "plum" and row.data.type == "system" and row.size.length() < .24:
 			preferred = false
-		var rank := (2 if used.has(row.key) else 0) + (0 if preferred else 1)
+		var rank := (2 if used.has(_identity(row.key)) else 0) + (0 if preferred else 1)
 		if row.key == saved and rank < 2 and (form.is_empty() or row.data.type == form):
 			reserved.append(row)
 		else:

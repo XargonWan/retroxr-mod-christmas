@@ -5,6 +5,17 @@
   "license_file": "LICENSE",
   "notice": "You may redistribute and modify Christmas Decorations under the GNU General Public License version 3. It comes without warranty. See LICENSE for the complete terms.",
   "assets": {
+    "audio": {
+      "source": "https://github.com/XargonWan/retroxr-mod-christmas/blob/main/tools/bake_chimes.py",
+      "notice": "Original synthesized bell recordings and arrangements for this mod under GPL-3.0-only. No external samples or lyrics.",
+      "public_domain_melodies": [
+        "Jingle Bells (The One Horse Open Sleigh), James Lord Pierpont, 1857",
+        "Silent Night (Stille Nacht), Franz Xaver Gruber, 1818",
+        "Deck the Halls (Nos Galan), traditional Welsh melody",
+        "We Wish You a Merry Christmas, traditional English melody",
+        "O Christmas Tree (O Tannenbaum), traditional German melody"
+      ]
+    },
     "models": "Original procedural meshes except for the following CC BY 4.0 adaptations. Retain the author, source, changes and licence for each adaptation.",
     "generators": [
       "tools/firs.py",

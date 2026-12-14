@@ -68,6 +68,13 @@ def main():
         if {path for path in names if path.startswith("tools/")} != sources:
             raise SystemExit("Unexpected tooling in runtime ZIP")
         print("Verified licence texts, credits and packaged source files")
+        clips = {f"audio/{name}.tres" for name in
+                 ("jingle_bells", "silent_night", "deck_the_halls", "we_wish_you", "o_christmas_tree")}
+        if {path for path in names if path.startswith("audio/")} != clips:
+            raise SystemExit("Unexpected opening melodies")
+        for path in clips:
+            if pack.read(PREFIX + path) != (ROOT / path).read_bytes():
+                raise SystemExit(f"Unexpected audio in ZIP: {path}")
         adapted = set()
         for item in credits["assets"]["adaptations"]:
             if not (item["license"].startswith("CC-BY-4.0 ") and item["author"]

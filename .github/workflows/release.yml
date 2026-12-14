@@ -28,6 +28,7 @@ jobs:
       - run: |
           python3 -I tests/publish_modio_test.py
           python3 -I tests/release_version_test.py
+          python3 tools/bake_chimes.py --check
           python3 tools/pack_mod.py
           python3 -I tests/licenses.py dist/*.zip
           bash tests/run.sh dist/*.zip

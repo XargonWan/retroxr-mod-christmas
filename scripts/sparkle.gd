@@ -1,28 +1,28 @@
 extends RefCounted
 
-# Original four-note chime, synthesized once. No external samples or imports.
-static var sound: AudioStreamWAV
+# Prebaked by tools/bake_chimes.py to avoid synthesizing audio on the VR frame.
+const TUNES := [
+	preload("res://mods/xargon.christmas/audio/jingle_bells.tres"),
+	preload("res://mods/xargon.christmas/audio/silent_night.tres"),
+	preload("res://mods/xargon.christmas/audio/deck_the_halls.tres"),
+	preload("res://mods/xargon.christmas/audio/we_wish_you.tres"),
+	preload("res://mods/xargon.christmas/audio/o_christmas_tree.tres"),
+]
+static var queue: Array = []
+static var last := -1
+
+static func next_tune() -> AudioStreamWAV:
+	if queue.is_empty():
+		queue = range(TUNES.size())
+		queue.shuffle()
+		if queue.back() == last:
+			queue.reverse()
+	last = queue.pop_back()
+	return TUNES[last]
 
 static func play(box: Node3D) -> void:
-	if not sound:
-		const RATE := 24000
-		var bytes := PackedByteArray()
-		bytes.resize(RATE*2)
-		for i in RATE:
-			var sample := 0.0
-			for j in 4:
-				var t := float(i)/RATE - j*.078
-				if t < 0:
-					break
-				var phase: float = TAU * [1046.5,1318.51,1567.98,2093.0][j] * t
-				sample += (sin(phase)+.28*sin(phase*2.013))*minf(1,t*250)*exp(-9*t)
-			bytes.encode_s16(i*2,roundi(sample*10500))
-		sound = AudioStreamWAV.new()
-		sound.mix_rate = RATE
-		sound.format = AudioStreamWAV.FORMAT_16_BITS
-		sound.data = bytes
 	var player := AudioStreamPlayer3D.new()
-	player.stream = sound
+	player.stream = next_tune()
 	player.volume_db = -9
 	player.max_distance = 6
 	box.add_child(player)

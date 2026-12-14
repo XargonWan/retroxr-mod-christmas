@@ -37,7 +37,7 @@ THUMBNAIL_ASPECT = 16.0 / 9.0
 # assets out even if a local checkout contains additional files.
 GENERATORS = ("tools/firs.py", "tools/build_models.py", "tools/hanging.py", "tools/bake.gd")
 REQUIRED = ("LICENSE", "CREDITS.json", "mod.json", "mod_main.gd", "mod_main.gd.uid", *GENERATORS)
-RUNTIME = ("models/*.tres", "scenes/*.tscn", "scripts/*.gd", "scripts/*.gdshader",
+RUNTIME = ("audio/*.tres", "models/*.tres", "scenes/*.tscn", "scripts/*.gd", "scripts/*.gdshader",
            "scripts/*.gd.uid", "scripts/*.gdshader.uid")
 
 

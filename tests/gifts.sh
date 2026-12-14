@@ -60,6 +60,7 @@ func spawn_contents_over_frames(discs: PackedStringArray) -> void:
 GD
 cat > case_catalog.gd <<'GD'
 class_name GameCase
+static func discs_of(path) -> PackedStringArray: return PackedStringArray([path])
 static func disc_total_of(_platform,_path) -> int: return 1
 static func disc_slots(path,_total) -> PackedStringArray: return PackedStringArray([path])
 static func market_of(_platform,_path) -> String: return ""

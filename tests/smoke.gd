@@ -153,6 +153,48 @@ func presents() -> void:
 	assert(other.wrapped_key() != key)
 	other.free()
 	var gifts = box.Gifts
+	# A copied save can already carry another box's exact reservation.
+	var clone = scene.instantiate()
+	clone.set_meta("model_variant",box.get_meta("model_variant"))
+	room.add_child(clone)
+	box.remove_from_group("spawned")
+	clone._reserve()
+	assert(clone.wrapped_key() != key and clone.wrapped_key() != "")
+	box.add_to_group("spawned")
+	clone.free()
+	var batch := [box]
+	var taken := {key:true}
+	for i in 3:
+		var extra = scene.instantiate()
+		room.add_child(extra)
+		extra._reserve()
+		assert(not taken.has(extra.wrapped_key()))
+		taken[extra.wrapped_key()] = true
+		batch.append(extra)
+	for extra in batch.slice(1):
+		extra.free()
+	assert(gifts._disc_key("p/Star (Disc 1).cue") == gifts._disc_key("p/Star (Disc 2).cue"))
+	assert(gifts._disc_key("p/Star 1.cue") != gifts._disc_key("p/Star 2.cue"))
+	var disc_one := "p/Star (Disc 1).cue"
+	var disc_two := "p/Star (Disc 2).cue"
+	gifts._index_disc(disc_one)
+	gifts._index_disc(disc_two)
+	var multi = scene.instantiate()
+	multi.set_meta("model_variant","gift/"+disc_one.sha256_text()+"/disc")
+	room.add_child(multi)
+	assert(gifts.occupied(box).has(gifts._identity(disc_two.sha256_text())))
+	multi.free()
+	assert(not gifts.occupied(box).has(gifts._identity(disc_two.sha256_text())))
+	var tunes = box.Sparkle
+	var previous: AudioStreamWAV
+	for cycle in 3:
+		var played := {}
+		for i in 5:
+			var tune: AudioStreamWAV = tunes.next_tune()
+			assert(tune != previous and not played.has(tune))
+			assert(tune.get_length() > 1 and tune.get_length() < 2)
+			played[tune] = true
+			previous = tune
 	var album := "test.flac".sha256_text()
 	assert(gifts.choices("ruby",box._space(),{},album,"audio_cassette")[0].data.type == "audio_cassette")
 	var used := {}
@@ -218,6 +260,8 @@ func presents() -> void:
 	assert(ScenePersistence.seen.size() == 1 and ScenePersistence.seen[0].type == "game_case")
 	assert(room.get_child_count() == 3)
 	var prize := room.get_child(2) as RetroGameCase
+	assert(not box.is_in_group(gifts.WRAPPED))
+	assert(gifts.occupied(box).has(key))
 	assert(prize.slots == PackedStringArray(["test/psx"]))
 	assert(prize.global_basis.z.y > .99)
 	var inside: AABB = box.global_transform.affine_inverse()*prize.global_transform*box.bounds(prize,Transform3D.IDENTITY,prize)
