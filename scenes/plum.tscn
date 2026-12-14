@@ -7,13 +7,13 @@
 [sub_resource type="BoxShape3D" id="Body"]
 size = Vector3(0.54, 0.28, 0.5)
 
-[node name="Purple Christmas Present Box (large)" type="RigidBody3D" groups=["spawned"]]
+[node name="Purple Large Christmas Box" type="RigidBody3D" groups=["spawned"]]
 collision_layer = 4
 collision_mask = 196613
 mass = 0.25
 continuous_cd = true
 script = ExtResource("1")
-label = "Purple Christmas Present Box (large)"
+label = "Purple Large Christmas Box"
 wrap = "plum"
 
 [node name="Model" type="MeshInstance3D" parent="."]

@@ -5,8 +5,8 @@ extends "res://mods/xargon.christmas/scripts/hanging.gd"
 var choice := 0
 var glow: StandardMaterial3D
 
-func display_name() -> String:
-	return label
+var display_name: String:
+	get: return label
 
 func _load_settings(state: PackedStringArray) -> void:
 	choice = int(state[0] == "1") if not state[0].is_empty() else int(kind == "comet")

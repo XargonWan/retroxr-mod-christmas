@@ -1,11 +1,13 @@
 extends XRToolsPickable
 
-const COLORS := ["ruby","honey","blue","mint","plum"]
+const Entry := preload("res://mods/xargon.christmas/mod_main.gd")
+var display_name := "Christmas Box Lid"
 
 func _ready() -> void:
 	var color := str(get_meta("model_variant","ruby"))
-	if color not in COLORS:
+	if color not in Entry.GIFTS:
 		color = "ruby"
+	display_name = Entry.GIFTS[color] + " Lid"
 	$Model.mesh = load("res://mods/xargon.christmas/models/%s_lid.tres" % color)
 	var bounds: AABB = $Model.mesh.get_aabb()
 	var shape := BoxShape3D.new()
@@ -14,6 +16,3 @@ func _ready() -> void:
 		collider.shape = shape
 		collider.position = bounds.get_center()
 	super()
-
-func display_name() -> String:
-	return "Christmas Present Lid"

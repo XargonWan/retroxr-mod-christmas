@@ -71,12 +71,34 @@ static func catalog() -> Array:
 				Vector3(.20,.30,.035) if arcade else Vector3(.12,.005,.12),game.path)
 	_media("book",RomLibrary.scan_books(),Vector3(.15,.20,.035))
 	_media("vcr_tape",RomLibrary.scan_videos(),Vector3(.19,.027,.105))
-	_media("dvd_disc",RomLibrary.scan_dvds(),Vector3(.12,.005,.12))
+	_media("dvd_disc",RomLibrary.scan_dvds(),Vector3(.136,.015,.19))
 	var music := RomLibrary.scan_music()
 	_media("audio_disc",music,Vector3(.12,.005,.12))
 	_media("audio_cassette",music,Vector3(.102,.014,.065))
 	_last_scan = Time.get_ticks_msec()
 	return _rows
+
+# RetroXR builds the artwork and trays when the case enters the room.
+# Only fill it after the actual closed case has passed the fit check.
+static func package(data: Dictionary) -> Dictionary:
+	if data.type == "disc":
+		var path: String = data.rom_path
+		var platform: String = data.cart_systemid
+		var slots := GameCase.disc_slots(path,GameCase.disc_total_of(platform,path))
+		if slots.is_empty() or slots.count("") == slots.size():
+			slots = PackedStringArray([path])
+		var pick := GameCase.pick(platform,GameCase.market_of(platform,path),slots.size(),
+			RetroGameCase.box_size(platform,path),GameCase.release_of(platform,path))
+		return {"data":{"type":"game_case","rom_path":path,"systemid":platform,
+			"game_label":data.game_label,"case_family":pick.family,
+			"case_variant":pick.variant,"case_color":pick.color},"slots":slots}
+	if data.type in ["audio_disc","dvd_disc"]:
+		var path: String = data[FIELDS[data.type]]
+		return {"data":{"type":"game_case","media_path":path,
+			"media_kind":"dvd" if data.type == "dvd_disc" else "cd",
+			"game_label":data.get("dvd_label",data.get("album_label",path.get_file().get_basename()))},
+			"slots":PackedStringArray([path])}
+	return {"data":data,"slots":PackedStringArray()}
 
 static func occupied(box: Node) -> Dictionary:
 	var used := {}

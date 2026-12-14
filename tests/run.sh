@@ -14,6 +14,12 @@ class_name XRToolsPickable
 extends RigidBody3D
 signal action_pressed(pickable)
 signal picked_up(pickable)
+signal grabbed(pickable, by)
+signal dropped(pickable)
+signal ray_grabbed(pickable, by)
+signal ray_dropped(pickable)
+var restore_freeze := false
+func _exit_tree() -> void: pass
 @export var ray_floor_preview_default := false
 func _ready() -> void: pass
 GD

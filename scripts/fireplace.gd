@@ -2,8 +2,7 @@ extends XRToolsPickable
 
 var flames := MeshInstance3D.new()
 
-func display_name() -> String:
-	return "Christmas Fireplace"
+var display_name := "Christmas Fireplace"
 
 func _ready() -> void:
 	super()

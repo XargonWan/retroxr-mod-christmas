@@ -4,9 +4,9 @@ const SCENE := "res://mods/xargon.christmas/scenes/%s.tscn"
 const FLOOR := {"tree": "Christmas Tree", "rug": "Red Christmas Rug",
 	"desktop": "Desktop Christmas Tree", "santa": "Santa Claus Doll",
 	"flower": "Christmas Flower", "fireplace": "Christmas Fireplace"}
-const GIFTS := {"ruby": "Red Christmas Present Box (medium)", "mint": "Green Christmas Present Box (tall)",
-	"blue": "Blue Christmas Present Box (wide)", "honey": "Orange Christmas Present Box (small)",
-	"plum": "Purple Christmas Present Box (large)"}
+const GIFTS := {"ruby": "Red Medium Christmas Box", "mint": "Green Tall Christmas Box",
+	"blue": "Blue Wide Christmas Box", "honey": "Orange Small Christmas Box",
+	"plum": "Purple Large Christmas Box"}
 const HANGING := {"wreath": "Christmas Wreath", "tinsel": "Christmas Tinsel", "string": "Christmas String Lights",
 	"garland": "Christmas LED Garland", "mistletoe": "Christmas Mistletoe",
 	"bells": "Christmas Bells", "merry": "Merry Christmas", "holidays": "Happy Holidays",

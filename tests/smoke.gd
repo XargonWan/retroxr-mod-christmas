@@ -60,9 +60,9 @@ func run() -> void:
 			assert(restored.options_choices()[0].selected == 0)
 			restored.free()
 		if short in Entry.GIFTS:
-			assert(obj.display_name() == Entry.GIFTS[short] and obj.display_name().contains("Present Box"))
+			assert(obj.get("display_name") == Entry.GIFTS[short] and obj.get("display_name").ends_with("Christmas Box"))
 		if short == "rug":
-			assert(obj.display_name() == Entry.FLOOR[short])
+			assert(obj.get("display_name") == Entry.FLOOR[short])
 		if id.ends_with(":string") or id.ends_with(":garland"):
 			assert(obj.has_method("toggle_options_ui"))
 		if id.ends_with(":wreath"):
@@ -163,32 +163,88 @@ func presents() -> void:
 	box = scene.instantiate()
 	box.set_meta("model_variant",saved)
 	room.add_child(box)
+	await process_frame
+	var lid = box.cover
+	assert(lid is XRToolsPickable and not lid.is_in_group("spawned"))
+	assert(lid.display_name == "Orange Small Christmas Box Lid")
+	assert(not box.has_method("options_choices"))
+	assert(gifts.package({"type":"dvd_disc","dvd_path":"film.iso"}).data.media_kind == "dvd")
+	assert(gifts.package({"type":"audio_disc","album_path":"song.flac"}).data.media_kind == "cd")
 	box.linear_velocity = Vector3(2,1,-1)
+	box.action_pressed.emit(box)
 	await physics_frame
-	assert(not box.opened and box.cover.visible and box.wrapped_key() == key)
+	assert(not box.opened and box.wrapped_key() == key)
 	box.freeze = true
 	box.linear_velocity = Vector3.ZERO
+	var hand := Node3D.new()
+	root.add_child(hand)
+	lid.grabbed.emit(lid,hand)
+	hand.position.y += .02
+	box._physics_process(.01)
+	lid.dropped.emit(lid)
+	assert(not box.opened and lid.global_transform.is_equal_approx(box._seat()))
 	ScenePersistence.oversize = true
-	box.options_choose(0,0)
+	lid.grabbed.emit(lid,hand)
+	hand.position.y += .06
+	box._physics_process(.01)
 	await process_frame
-	assert(not box.opened and box.cover.visible)
+	assert(not box.opened and lid.visible)
+	lid.dropped.emit(lid)
 	ScenePersistence.oversize = false
 	ScenePersistence.seen.clear()
-	box.action_pressed.emit(box)
-	box.options_choose(0,0)
+	lid.ray_grabbed.emit(lid,hand)
+	lid.position.y += .1
+	box._physics_process(.01)
+	assert(not box.busy)
+	lid.position.y += .18
+	box._physics_process(.01)
 	await process_frame
-	assert(box.opened and not box.cover.visible and box.get_node("Body").disabled)
-	assert(ScenePersistence.seen.size() == 1 and ScenePersistence.seen[0].type == "disc")
+	assert(box.opened and box.get_node("Body").disabled)
+	assert(lid == box.cover and lid.is_in_group("spawned"))
+	assert(box.find_children("*","AudioStreamPlayer3D",true,false).size() == 1)
+	assert(ScenePersistence.seen.size() == 1 and ScenePersistence.seen[0].type == "game_case")
 	assert(room.get_child_count() == 3)
-	var prize := room.get_child(1) as Node3D
+	var prize := room.get_child(2) as RetroGameCase
+	assert(prize.slots == PackedStringArray(["test/psx"]))
+	assert(prize.global_basis.z.y > .99)
 	var inside: AABB = box.global_transform.affine_inverse()*prize.global_transform*box.bounds(prize,Transform3D.IDENTITY,prize)
 	assert(AABB(-box.size*.5,box.size).encloses(inside))
-	assert(room.get_child(2).get_meta("model_variant") == "honey")
+	assert(lid.get_meta("model_variant") == "honey")
 	var empty = scene.instantiate()
 	empty.set_meta("model_variant",box.get_meta("model_variant"))
 	room.add_child(empty)
 	empty.action_pressed.emit(empty)
 	await process_frame
 	assert(empty.opened and empty.wrapped_key().is_empty() and ScenePersistence.seen.size() == 1)
+	# Cast against the actual RetroXR pointer layer. A side hit must still
+	# pick up the box for carrying without disturbing its lid.
+	var red = load(Entry.SCENE % "ruby").instantiate()
+	red.freeze = true
+	red.position.x = 5
+	room.add_child(red)
+	await process_frame
+	await physics_frame
+	var space := room.get_world_3d().direct_space_state
+	var top := PhysicsRayQueryParameters3D.create(Vector3(5,1,0),red.position,1048576)
+	var side := PhysicsRayQueryParameters3D.create(Vector3(5,0,1),red.position,1048576)
+	assert(space.intersect_ray(top).collider == red.cover.get_node("PointerArea"))
+	assert(space.intersect_ray(side).collider == red.get_node("PointerArea"))
+	assert(red.get("display_name") == "Red Medium Christmas Box")
+	var free_lid = red.cover
+	free_lid.grabbed.emit(free_lid,hand)
+	hand.global_position.y += .05
+	await physics_frame
+	await process_frame
+	assert(red.opened and not free_lid.restore_freeze)
+	free_lid.freeze = false
+	free_lid.dropped.emit(free_lid)
+	assert(not free_lid.freeze)
+	var chime = red.find_children("*","AudioStreamPlayer3D",true,false)[0]
+	await chime.finished
+	await process_frame
+	assert(not is_instance_valid(chime))
+	red.free()
+	assert(not free_lid.is_queued_for_deletion())
+	hand.free()
 	room.free()
 	print("PASS gift reservations, fallback, fit, explicit removal, legacy boxes and persistence")

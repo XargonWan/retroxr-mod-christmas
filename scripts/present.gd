@@ -6,26 +6,126 @@ const LID := "xargon.christmas:lid"
 const WALL := .006
 @export var wrap := "ruby"
 var size: Vector3
-var cover := MeshInstance3D.new()
+const PULL := .045
+const Sparkle := preload("res://mods/xargon.christmas/scripts/sparkle.gd")
+var cover: XRToolsPickable
+var preview: MeshInstance3D
+var holder: Node3D
+var beam := false
+var baseline := 0.0
+var sampling := false
 var opened := false
 var busy := false
 
 func _ready() -> void:
 	size = $Body.shape.size
 	opened = get_meta("model_variant","") == EMPTY
-	cover.mesh = load("res://mods/xargon.christmas/models/%s_lid.tres" % wrap)
-	cover.position.y = size.y*.435
-	add_child(cover)
-	cover.visible = not opened
+	super()
+	set_physics_process(false)
 	if opened:
 		_hollow()
+		return
+	# A menu thumbnail must not create another object in the room.
+	preview = MeshInstance3D.new()
+	preview.mesh = load("res://mods/xargon.christmas/models/%s_lid.tres" % wrap)
+	preview.position.y = size.y*.435
+	add_child(preview)
+	var ancestor: Node = self
+	while ancestor:
+		if ancestor.has_meta("_menu_picture"):
+			return
+		ancestor = ancestor.get_parent()
+	_attach.call_deferred()
+	_reserve.call_deferred()
+
+func _seat() -> Transform3D:
+	return global_transform.translated_local(Vector3.UP*size.y*.435)
+
+func _attach() -> void:
+	if not is_inside_tree() or opened or is_queued_for_deletion():
+		return
+	var room := get_tree().current_scene
+	if not room or not room.is_ancestor_of(self):
+		return
+	# Keep the same body in the hand through the break. Reparenting a held
+	# XRToolsPickable would release its grab driver on exit_tree.
+	cover = ScenePersistence.new().deserialize_object({"type":LID,"model_variant":wrap})
+	if not cover:
+		return
+	cover.remove_from_group("spawned")
+	cover.freeze = true
+	cover.transform = room.global_transform.affine_inverse()*_seat()
+	room.add_child(cover)
+	cover.add_collision_exception_with(self)
+	cover.grabbed.connect(_grab.bind(false))
+	cover.ray_grabbed.connect(_grab.bind(true))
+	cover.dropped.connect(_let_go)
+	cover.ray_dropped.connect(_let_go)
+	cover.tree_exiting.connect(_lost)
+	preview.hide()
+	process_physics_priority = 100
+	set_physics_process(true)
+
+func _exit_tree() -> void:
+	if not opened and is_instance_valid(cover):
+		cover.queue_free()
 	super()
-	action_pressed.connect(_open)
-	if not opened and wrapped_key().is_empty():
-		_reserve.call_deferred()
+
+func _lost() -> void:
+	if opened or not is_inside_tree() or is_queued_for_deletion():
+		return
+	holder = null
+	set_physics_process(false)
+	preview.show()
+	_attach.call_deferred()
+
+func _grab(_lid: Node, by: Node3D, ray: bool) -> void:
+	holder = by
+	beam = ray
+	# The beam recentres on the pointer on its first tick.
+	sampling = ray
+	baseline = to_local(by.global_position).y
+
+func _let_go(_lid: Node) -> void:
+	holder = null
+	cover.freeze = true
+	cover.linear_velocity = Vector3.ZERO
+	cover.angular_velocity = Vector3.ZERO
+	cover.global_transform = _seat()
+
+func _physics_process(_dt: float) -> void:
+	if not is_instance_valid(cover) or opened:
+		return
+	var lift := 0.0
+	if is_instance_valid(holder):
+		var y := to_local(cover.global_position if beam else holder.global_position).y
+		if sampling:
+			baseline = y
+			sampling = false
+		lift = maxf(0.0,y-baseline)
+		if lift >= PULL and not busy:
+			busy = true
+			_unpack.call_deferred()
+	# Only a few millimetres of play until the rim releases.
+	cover.global_transform = _seat().translated_local(Vector3.UP*minf(lift*.15,.007))
+
+func _detach() -> void:
+	set_physics_process(false)
+	cover.grabbed.disconnect(_grab)
+	cover.ray_grabbed.disconnect(_grab)
+	cover.dropped.disconnect(_let_go)
+	cover.ray_dropped.disconnect(_let_go)
+	cover.tree_exiting.disconnect(_lost)
+	cover.remove_collision_exception_with(self)
+	cover.restore_freeze = false
+	cover.add_to_group("spawned")
+	cover.global_transform = _seat().translated_local(Vector3.UP*PULL)
+	holder = null
+	preview.queue_free()
+	Sparkle.play(self)
 
 func _space() -> Vector3:
-	return size - Vector3(.018,.014+size.y*.13,.018)
+	return size - Vector3(.015,.014+size.y*.13,.015)
 
 func wrapped_key() -> String:
 	return "" if opened else str(get_meta("model_variant","")).trim_prefix("gift/").get_slice("/",0)
@@ -41,13 +141,6 @@ func _reserve() -> void:
 	var rows := Gifts.choices(wrap,_space(),Gifts.occupied(self),"")
 	if not rows.is_empty():
 		set_meta("model_variant","gift/"+rows[0].key+"/"+rows[0].data.type)
-
-func options_choices() -> Array:
-	return [] if opened else [{"caption":"Lid","items":["Remove lid"],"selected":-1}]
-
-func options_choose(row: int, item: int) -> void:
-	if row == 0 and item == 0:
-		_open(null)
 
 func _panel(span: Vector3, center: Vector3) -> void:
 	var shape := BoxShape3D.new()
@@ -85,24 +178,14 @@ static func bounds(node: Node, xf: Transform3D, root_body: Node) -> AABB:
 				box = box.merge(part) if box.has_surface() else part
 	return box
 
-func _open(_hand: Variant) -> void:
-	if opened or busy or not is_inside_tree():
-		return
-	busy = true
-	_unpack.call_deferred()
-
 func _unpack() -> void:
 	if not is_inside_tree() or is_queued_for_deletion():
 		return
 	var room := get_tree().current_scene
-	if not room:
+	if not room or not is_instance_valid(holder) or not is_instance_valid(cover):
 		busy = false
 		return
 	var loader := ScenePersistence.new()
-	var lid := loader.deserialize_object({"type":LID,"model_variant":wrap})
-	if lid == null:
-		busy = false
-		return
 	var failed := {}
 	var form := str(get_meta("model_variant","")).get_slice("/",2)
 	for row: Dictionary in Gifts.choices(wrap,_space(),Gifts.occupied(self),wrapped_key(),form):
@@ -110,8 +193,9 @@ func _unpack() -> void:
 		if failed.has(kind):
 			continue
 		failed[kind] = true
-		var item := loader.deserialize_object(row.data)
-		if not item is RigidBody3D:
+		var gift := Gifts.package(row.data)
+		var item := loader.deserialize_object(gift.data)
+		if not item is RigidBody3D or (not gift.slots.is_empty() and not item.has_method("spawn_contents_over_frames")):
 			if item:
 				item.free()
 			continue
@@ -126,25 +210,26 @@ func _unpack() -> void:
 		if turn == null or not box.has_surface():
 			item.free()
 			continue
+		# RetroXR case fronts point along +Z. Lay the artwork face up.
+		if not gift.slots.is_empty() and (turn * Vector3.BACK).y < -.5:
+			turn = Basis(Vector3.RIGHT,PI)*turn
 		var local_box: AABB = Transform3D(turn,Vector3.ZERO) * box
 		var center := Vector3.UP*((local_box.size.y-size.y)*.5+WALL+.003)
 		var pose := Transform3D(turn*scale_basis,center-local_box.get_center())
 		opened = true
 		set_meta("model_variant",EMPTY)
 		_hollow()
-		cover.hide()
+		_detach()
 		item.global_transform = global_transform*pose
 		item.linear_velocity = linear_velocity
 		item.angular_velocity = angular_velocity
 		item.add_to_group("spawned")
 		item.visible = true
-		room.add_child(lid)
-		lid.add_to_group("spawned")
-		lid.global_transform = cover.global_transform
-		lid.global_position += global_basis.y*.025
-		lid.linear_velocity = linear_velocity + global_basis*(Vector3.UP*1.25+Vector3.RIGHT*(size.x+.065)*4)
+		if not gift.slots.is_empty():
+			item.spawn_contents_over_frames(gift.slots)
 		busy = false
 		return
-	lid.free()
+	# Require a fresh pull after a failed draw, not a catalog scan every tick.
+	sampling = true
 	busy = false
 	push_warning("Christmas Decorations: no compatible present could be built. Box remains sealed.")

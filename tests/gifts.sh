@@ -13,10 +13,10 @@ func deserialize_object(data: Dictionary) -> Node3D:
 		lid.set_meta("model_variant",data.model_variant)
 		return lid
 	seen.append(data)
-	var obj := RigidBody3D.new()
+	var obj := RetroGameCase.new() if data.type == "game_case" else RigidBody3D.new()
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = BoxMesh.new()
-	mesh.mesh.size = Vector3.ONE if oversize else Vector3(.10,.012,.09)
+	mesh.mesh.size = Vector3.ONE if oversize else (Vector3(.142,.125,.012) if data.type == "game_case" else Vector3(.10,.012,.09))
 	mesh.position = Vector3(.12,.06,-.2)
 	obj.add_child(mesh)
 	var collider := CollisionShape3D.new()
@@ -48,4 +48,22 @@ GD
 cat > form.gd <<'GD'
 class_name SpawnForm
 static func is_disc(platform: String, _path: String) -> bool: return platform=="psx"
+GD
+
+cat > case_model.gd <<'GD'
+class_name RetroGameCase
+extends RigidBody3D
+var slots := PackedStringArray()
+static func box_size(_platform, _path) -> Vector2i: return Vector2i.ZERO
+func spawn_contents_over_frames(discs: PackedStringArray) -> void:
+	slots = discs
+GD
+cat > case_catalog.gd <<'GD'
+class_name GameCase
+static func disc_total_of(_platform,_path) -> int: return 1
+static func disc_slots(path,_total) -> PackedStringArray: return PackedStringArray([path])
+static func market_of(_platform,_path) -> String: return ""
+static func release_of(_platform,_path) -> String: return ""
+static func pick(_platform,_market,_total,_size,_release) -> Dictionary:
+	return {"family":"jewel","variant":"single","color":"black"}
 GD
