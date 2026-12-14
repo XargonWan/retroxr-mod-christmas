@@ -28,19 +28,19 @@ func _space() -> Vector3:
 	return size - Vector3(.018,.014+size.y*.13,.018)
 
 func wrapped_key() -> String:
-	return "" if opened else str(get_meta("model_variant","")).trim_prefix("gift/")
+	return "" if opened else str(get_meta("model_variant","")).trim_prefix("gift/").get_slice("/",0)
 
 func _reserve() -> void:
 	if not is_inside_tree() or opened or not wrapped_key().is_empty():
 		return
 	var ancestor: Node = self
 	while ancestor:
-		if ancestor.has_meta("_menu_picture") or ancestor is SubViewport:
+		if ancestor.has_meta("_menu_picture"):
 			return
 		ancestor = ancestor.get_parent()
 	var rows := Gifts.choices(wrap,_space(),Gifts.occupied(self),"")
 	if not rows.is_empty():
-		set_meta("model_variant","gift/"+rows[0].key)
+		set_meta("model_variant","gift/"+rows[0].key+"/"+rows[0].data.type)
 
 func options_choices() -> Array:
 	return [] if opened else [{"caption":"Lid","items":["Remove lid"],"selected":-1}]
@@ -104,7 +104,8 @@ func _unpack() -> void:
 		busy = false
 		return
 	var failed := {}
-	for row: Dictionary in Gifts.choices(wrap,_space(),Gifts.occupied(self),wrapped_key()):
+	var form := str(get_meta("model_variant","")).get_slice("/",2)
+	for row: Dictionary in Gifts.choices(wrap,_space(),Gifts.occupied(self),wrapped_key(),form):
 		var kind: String = row.data.get("model_id",row.data.type)
 		if failed.has(kind):
 			continue

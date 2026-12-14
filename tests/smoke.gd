@@ -134,6 +134,8 @@ func presents() -> void:
 	assert(other.wrapped_key() != key)
 	other.free()
 	var gifts = box.Gifts
+	var album := "test.flac".sha256_text()
+	assert(gifts.choices("ruby",box._space(),{},album,"audio_cassette")[0].data.type == "audio_cassette")
 	var used := {}
 	for row in gifts.catalog():
 		used[row.key] = true

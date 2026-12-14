@@ -88,6 +88,10 @@ static func occupied(box: Node) -> Dictionary:
 		for field in ["rom_path","pdf_path","album_path","video_path","dvd_path","media_path","model_id"]:
 			if field in item and not str(item.get(field)).is_empty():
 				used[str(item.get(field)).sha256_text()] = true
+		# A system spawned with the default shell can have an empty model_id.
+		if "model_id" in item and "systemid" in item and str(item.get("model_id")).is_empty():
+			var model := SystemModelRegistry.resolve("",str(item.get("systemid")))
+			used[str(model.get("id","")).sha256_text()] = true
 		if "tv_model" in item:
 			used["tv".sha256_text()] = true
 		for kind: String in DEVICES:
@@ -109,7 +113,7 @@ static func orientation(size: Vector3, space: Vector3) -> Variant:
 			best = rotation
 	return best
 
-static func choices(color: String, space: Vector3, used: Dictionary, saved: String) -> Array:
+static func choices(color: String, space: Vector3, used: Dictionary, saved: String, form := "") -> Array:
 	var pools := [{},{},{},{}]
 	var fits := {}
 	var reserved: Array = []
@@ -122,7 +126,7 @@ static func choices(color: String, space: Vector3, used: Dictionary, saved: Stri
 		if color == "plum" and row.data.type == "system" and row.size.length() < .24:
 			preferred = false
 		var rank := (2 if used.has(row.key) else 0) + (0 if preferred else 1)
-		if row.key == saved and rank < 2:
+		if row.key == saved and rank < 2 and (form.is_empty() or row.data.type == form):
 			reserved.append(row)
 		else:
 			# Choose a family first so a large ROM library does not crowd out hardware.

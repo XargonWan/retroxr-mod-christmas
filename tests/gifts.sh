@@ -23,6 +23,7 @@ func deserialize_object(data: Dictionary) -> Node3D:
 GD
 cat > registry.gd <<'GD'
 class_name SystemModelRegistry
+static func resolve(_id: String, platform: String) -> Dictionary: return {"id":platform}
 static func is_available(_id: String) -> bool: return true
 static func platform_of(id: String) -> String: return id
 GD
