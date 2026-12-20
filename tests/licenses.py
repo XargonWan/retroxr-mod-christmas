@@ -1,7 +1,7 @@
 """Audit the two licence texts and the files shipped in an installable ZIP.
 
 With --rebuild, regenerate the procedural meshes in an empty directory using only the
-packaged generators. Requires Godot 4.7.2 and NumPy, like the original bake.
+generators in the repository. Requires Godot 4.7.2 and NumPy, like the original bake.
 """
 import argparse
 import hashlib
@@ -27,13 +27,13 @@ def canonical(data):
     return re.sub(rb'StandardMaterial3D_\w+', b'material', data.replace(b'\r\n', b'\n'))
 
 
-def rebuild(pack, sources, models):
+def rebuild(pack, sources, models):  # sources: repository paths of the generators
     with tempfile.TemporaryDirectory() as tmp:
         base = Path(tmp)
         (base / "tools").mkdir()
         (base / "models").mkdir()
         for source in sources:
-            (base / source).write_bytes(pack.read(PREFIX + source))
+            (base / source).write_bytes((ROOT / source).read_bytes())
         for script in ("firs", "build_models", "hanging"):
             subprocess.run([sys.executable, f"tools/{script}.py"], cwd=base, check=True)
         for group in ("firs", "hanging", "props"):
@@ -62,12 +62,17 @@ def main():
         sources = set(credits["assets"]["generators"])
         if sources != {"tools/firs.py", "tools/build_models.py", "tools/hanging.py", "tools/bake.gd"}:
             raise SystemExit("Review generator list")
-        for path in sources | {"LICENSE", "CREDITS.json"}:
+        if not credits["assets"].get("source", "").startswith("https://"):
+            raise SystemExit("CREDITS.json has no link to the source")
+        for path in sources:
+            if not (ROOT / path).is_file():
+                raise SystemExit(f"Missing generator in the repository: {path}")
+        for path in {"LICENSE", "CREDITS.json"}:
             if pack.read(PREFIX + path) != (ROOT / path).read_bytes():
                 raise SystemExit(f"Incorrect file in ZIP: {path}")
-        if {path for path in names if path.startswith("tools/")} != sources:
-            raise SystemExit("Unexpected tooling in runtime ZIP")
-        print("Verified licence texts, credits and packaged source files")
+        if {path for path in names if path.startswith("tools/")}:
+            raise SystemExit("Tooling must not be in the runtime ZIP")
+        print("Verified licence texts, credits and a tool-free runtime ZIP")
         clips = {f"audio/{name}.tres" for name in
                  ("jingle_bells", "silent_night", "deck_the_halls", "we_wish_you", "o_christmas_tree")}
         if {path for path in names if path.startswith("audio/")} != clips:

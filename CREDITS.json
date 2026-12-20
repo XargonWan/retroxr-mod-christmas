@@ -3,7 +3,7 @@
   "author": "Xargon",
   "license": "GPL-3.0-only",
   "license_file": "LICENSE",
-  "notice": "You may redistribute and modify Christmas Decorations under the GNU General Public License version 3. It comes without warranty. See LICENSE for the complete terms.",
+  "notice": "You may redistribute and modify Christmas Decorations under the GNU General Public License version 3. It comes without warranty. See LICENSE for the complete terms. The corresponding source, including the mesh generators in tools/, is available at https://github.com/XargonWan/retroxr-mod-christmas and is not part of the installable ZIP.",
   "assets": {
     "audio": {
       "source": "https://github.com/XargonWan/retroxr-mod-christmas/blob/main/tools/bake_chimes.py",
@@ -26,6 +26,7 @@
         "o_christmas_tree": "a35f570de6ca2a3bb16fbf6da8e6f45b5fb696cc15bd7ee205c019e8c4734eab"
       }
     },
+    "source": "https://github.com/XargonWan/retroxr-mod-christmas/tree/main/tools",
     "models": "Original procedural meshes except for the following CC BY 4.0 adaptations. Retain the author, source, changes and licence for each adaptation.",
     "generators": [
       "tools/firs.py",
@@ -34,7 +35,7 @@
       "tools/bake.gd"
     ],
     "preview": "Godot render. The same credits apply to the adapted models shown in the mantel preview.",
-    "rebuild": "For procedural meshes, use these commands with Python 3, NumPy and Godot 4.7.2. For adaptations see tools/convert_decor.py and tools/bake_decor.gd in the repository.",
+    "rebuild": "From a checkout of the source repository. For procedural meshes, use these commands with Python 3, NumPy and Godot 4.7.2. For adaptations see tools/convert_decor.py and tools/bake_decor.gd in the repository.",
     "commands": [
       "python3 tools/firs.py",
       "python3 tools/build_models.py",

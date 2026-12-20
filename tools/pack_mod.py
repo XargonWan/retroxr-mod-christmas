@@ -33,10 +33,10 @@ THUMBNAIL = "thumbnail.png"  # its name in the pack
 THUMBNAIL_SOURCE = Path("res") / THUMBNAIL  # where it lives in the repository
 THUMBNAIL_MIN = (512, 288)
 THUMBNAIL_ASPECT = 16.0 / 9.0
-# Include the editable mesh sources explicitly. Keep CI, caches and unrelated
-# assets out even if a local checkout contains additional files.
+# The mesh generators are the corresponding source, kept in the repository and linked from CREDITS.json.
+# They are not shipped in the pack: it holds only what RetroXR loads.
 GENERATORS = ("tools/firs.py", "tools/build_models.py", "tools/hanging.py", "tools/bake.gd")
-REQUIRED = ("LICENSE", "CREDITS.json", "mod.json", "mod_main.gd", "mod_main.gd.uid", *GENERATORS)
+REQUIRED = ("LICENSE", "CREDITS.json", "mod.json", "mod_main.gd", "mod_main.gd.uid")
 RUNTIME = ("audio/*.tres", "models/*.tres", "scenes/*.tscn", "scripts/*.gd", "scripts/*.gdshader",
            "scripts/*.gd.uid", "scripts/*.gdshader.uid")
 
@@ -75,6 +75,11 @@ def collect() -> list[Path]:
         fail("check the project licence and CREDITS.json")
     if set(credits["assets"]["generators"]) != set(GENERATORS):
         fail("the model sources and CREDITS.json disagree")
+    for name in GENERATORS:
+        if not (ROOT / name).is_file():
+            fail(f"missing model source: {name}")
+    if not credits["assets"].get("source", "").startswith("https://"):
+        fail("CREDITS.json needs assets.source, the link to the generators")
     return sorted(files)
 
 
@@ -116,10 +121,10 @@ def main() -> int:
     # Read it back the way the loader does, and fail loudly rather than ship a pack the Mods page cannot show.
     with zipfile.ZipFile(out) as z:
         names = set(z.namelist())
-        for name in ("LICENSE", "CREDITS.json", *GENERATORS):
+        for name in ("LICENSE", "CREDITS.json"):
             if prefix + name not in names or z.read(prefix + name) != (ROOT / name).read_bytes():
                 out.unlink()
-                fail(f"incomplete licence or source material: {name}")
+                fail(f"incomplete licence material: {name}")
         try:
             found = json.loads(z.read(prefix + "mod.json"))
         except KeyError:
